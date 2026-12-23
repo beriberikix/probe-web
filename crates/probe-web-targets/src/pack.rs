@@ -216,7 +216,7 @@ pub fn svds_from_pack(bytes: Vec<u8>) -> Result<Vec<(String, String)>> {
     let mut names: Vec<String> = Vec::new();
     for i in 0..archive.len() {
         let file = archive.by_index(i)?;
-        let name = file.name();
+        let name = file.name()?;
         if file.is_file()
             && name
                 .rsplit('.')

@@ -146,9 +146,14 @@ under a `## <version> - <date>` heading — the workflow reads it, and it fails 
 section for the tag, or if the tag and the manifests disagree. Then:
 
 ```sh
-git commit && git push
+git switch -c release-<version> && git commit -a
+git push -u origin HEAD && gh pr create    # main takes changes only through a pull request
+# once it is merged:
+git switch main && git pull
 git tag -a v<version> -m "probe-web <version>" && git push origin v<version>
 ```
+
+Only repository admins can create, move or delete `v*` tags.
 
 The packages ship TypeScript source, so before tagging it is worth installing the tarballs
 somewhere that is not this workspace — a linked package hides missing dependencies, an
