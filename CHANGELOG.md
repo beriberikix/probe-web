@@ -28,6 +28,9 @@ needs. Its description comes from the online pack; tested on an FRDM-RW612.
 
 ### Fixed
 
+Over WebSocket, a wrong token or a server that went away left calls waiting forever. They now
+fail: `Client.connect` with kind `auth`, and calls on an open client with kind `transport`.
+
 Chips whose pack lists no flash, because it is external, are imported with a flash region taken
 from their default flash algorithm. Without one, "erase all" passed over that flash.
 
