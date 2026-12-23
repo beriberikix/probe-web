@@ -76,8 +76,8 @@ someone who knows the board. `packToYaml` returns `choices` too.
 
 A description is not always enough. Some chips, often ones that boot from ROM into external
 flash, need their own steps to keep debug access through a reset. Those are part of probe-rs, so
-flashing such a chip fails with "Failed to reset, and then halt the CPU" until probe-rs knows it.
-The NXP RW612 is one.
+flashing such a chip can fail with "Failed to reset, and then halt the CPU" if probe-rs does not
+know it.
 
 ### Finding the pack
 

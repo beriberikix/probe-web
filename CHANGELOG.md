@@ -23,6 +23,9 @@ only when clicked.
 same flash, usually one per board, and probe-rs then refuses to flash. `ChipFamilyYaml.choices`
 lists them, `chooseAlgorithms` settles them, and `<probe-target-picker>` asks before loading.
 
+**NXP RW612.** The in-browser probe-rs can reset it without losing debug access, which flashing
+needs. Its description comes from the online pack; tested on an FRDM-RW612.
+
 ### Fixed
 
 Chips whose pack lists no flash, because it is external, are imported with a flash region taken

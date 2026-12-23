@@ -2031,7 +2031,7 @@ checksum = "439ee305def115ba05938db6eb1644ff94165c5ab5e9420d1c1bcedbba909391"
 [[package]]
 name = "probe-rs"
 version = "0.28.0"
-source = "git+https://github.com/beriberikix/probe-rs?branch=webusb%2Fnusb-0.2.7#f89910e349ff93fa05f73f48fc857ddb54cefa2b"
+source = "git+https://github.com/beriberikix/probe-rs?branch=webusb%2Fnusb-0.2.7#1e3cfeb129a3ad6a79232dec3cd61331a030d6d3"
 dependencies = [
  "anyhow",
  "async-io",
@@ -2070,7 +2070,7 @@ dependencies = [
 [[package]]
 name = "probe-rs-debug"
 version = "0.28.0"
-source = "git+https://github.com/beriberikix/probe-rs?branch=webusb%2Fnusb-0.2.7#f89910e349ff93fa05f73f48fc857ddb54cefa2b"
+source = "git+https://github.com/beriberikix/probe-rs?branch=webusb%2Fnusb-0.2.7#1e3cfeb129a3ad6a79232dec3cd61331a030d6d3"
 dependencies = [
  "addr2line",
  "async-trait",
@@ -2127,7 +2127,7 @@ dependencies = [
 [[package]]
 name = "probe-rs-target"
 version = "0.28.0"
-source = "git+https://github.com/beriberikix/probe-rs?branch=webusb%2Fnusb-0.2.7#f89910e349ff93fa05f73f48fc857ddb54cefa2b"
+source = "git+https://github.com/beriberikix/probe-rs?branch=webusb%2Fnusb-0.2.7#1e3cfeb129a3ad6a79232dec3cd61331a030d6d3"
 dependencies = [
  "base64 0.22.1",
  "indexmap",
