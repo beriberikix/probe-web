@@ -32,4 +32,4 @@ web-sys = { workspace = true, features = ["WebSocket", "MessageEvent", "BinaryTy
 console_error_panic_hook = { workspace = true }
 futures = { workspace = true }
 sha2 = "0.11"
-base64 = "0.22"
+base64 = "0.23"
