@@ -2182,7 +2182,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "tracing-wasm",
- "typed-path 0.11.0",
+ "typed-path 0.13.0",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

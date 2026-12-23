@@ -26,7 +26,7 @@ probe-rs-debug = { git = "https://github.com/beriberikix/probe-rs", branch = "we
 # Same version as the fork's probe-rs-debug (source paths in breakpoint requests).
 # embedded-test hands its test list over semihosting as JSON.
 serde_json = "1"
-typed-path = "0.11"
+typed-path = "0.13"
 # Same version as probe-rs serve (CMSIS-SVD peripherals in the Peripherals scope).
 svd-parser = { version = "=0.14.10", features = ["expand"] }
 postcard-rpc = { version = "0.12", features = ["use-std"] }
