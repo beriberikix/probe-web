@@ -19,11 +19,12 @@ use cmsis_pack::utils::FromElem;
 use jep106::JEP106Code;
 use probe_rs_target::{
     Architecture, ArmCoreAccessOptions, Chip, ChipFamily, Core as ProbeCore, CoreAccessOptions,
-    CoreType, GenericRegion, MemoryAccess, MemoryRegion, NvmRegion, RamRegion, RawFlashAlgorithm,
-    RiscvCoreAccessOptions, TargetDescriptionSource, XtensaCoreAccessOptions,
+    CoreType, GenericRegion, MemoryAccess, MemoryRange as _, MemoryRegion, NvmRegion, RamRegion,
+    RawFlashAlgorithm, RiscvCoreAccessOptions, TargetDescriptionSource, XtensaCoreAccessOptions,
 };
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Seek};
+use std::ops::Range;
 
 use crate::MAX_ALGORITHM_HEADER_SIZE;
 use crate::fault::Fault;
@@ -365,6 +366,13 @@ fn extract_families(
             .filter_map(|a| a.load_address)
             .collect();
         mark_algorithm_ram_executable(&mut memory_map, &load_addresses);
+        let default_flash: Vec<_> = family
+            .flash_algorithms
+            .iter()
+            .filter(|a| a.default && flash_algorithm_names.contains(&a.name))
+            .map(|a| a.flash_properties.address_range.clone())
+            .collect();
+        add_external_flash(&mut memory_map, &default_flash, &cores);
 
         family.variants.push(Chip {
             name: device_name,
@@ -622,6 +630,44 @@ fn mark_algorithm_ram_executable(memory_map: &mut [MemoryRegion], load_addresses
     }
 }
 
+/// Describe the flash of a chip whose pack lists none, from its default flash algorithms.
+///
+/// Such a chip runs from external flash, which vendors leave out of the memory list. probe-rs
+/// would make a region for the algorithm by itself, but one that "erase all" passes over and
+/// that is not readable. A chip that does list flash is left alone: there, an algorithm outside
+/// it is for option bytes or the like, which must not be erased along with the rest.
+fn add_external_flash(
+    memory_map: &mut Vec<MemoryRegion>,
+    default_flash: &[Range<u64>],
+    cores: &[ProbeCore],
+) {
+    if memory_map.iter().any(|r| r.as_nvm_region().is_some()) {
+        return;
+    }
+    let mut added: Vec<Range<u64>> = Vec::new();
+    for range in default_flash {
+        if memory_map
+            .iter()
+            .any(|r| r.address_range().intersects_range(range))
+        {
+            continue;
+        }
+        // Armv8-M parts show the same flash again at its secure address, which differs in bit 28.
+        let is_alias = added.iter().any(|other| {
+            other.start ^ range.start == 1 << 28
+                && other.end - other.start == range.end - range.start
+        });
+        added.push(range.clone());
+        memory_map.push(MemoryRegion::Nvm(NvmRegion {
+            name: Some(format!("FLASH_{:08X}", range.start)),
+            range: range.clone(),
+            cores: cores.iter().map(|core| core.name.clone()).collect(),
+            is_alias,
+            access: None,
+        }));
+    }
+}
+
 fn patch_memmap(mem_map: &mut [MemoryRegion]) {
     ensure_single_ram_region_is_executable(mem_map);
 }
@@ -643,5 +689,44 @@ fn ensure_single_ram_region_is_executable(mem_map: &mut [MemoryRegion]) {
         && let Some(ref mut access) = ram_region.access
     {
         access.execute = true;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cores() -> Vec<ProbeCore> {
+        serde_yaml::from_str(
+            "- name: main\n  type: armv8m\n  core_access_options: !Arm\n    ap: !v1 0\n",
+        )
+        .unwrap()
+    }
+
+    fn flash(memory_map: &[MemoryRegion]) -> Vec<(Range<u64>, bool)> {
+        memory_map
+            .iter()
+            .filter_map(MemoryRegion::as_nvm_region)
+            .map(|r| (r.range.clone(), r.is_alias))
+            .collect()
+    }
+
+    #[test]
+    fn external_flash_is_added_once_and_its_secure_address_is_an_alias() {
+        let (plain, secure) = (0x800_0000..0xc00_0000, 0x1800_0000..0x1c00_0000);
+        let mut map = Vec::new();
+        let ranges = [plain.clone(), secure.clone(), plain.clone()];
+        add_external_flash(&mut map, &ranges, &cores());
+        assert_eq!(flash(&map), [(plain, false), (secure, true)]);
+    }
+
+    #[test]
+    fn a_chip_that_lists_its_flash_gets_no_more() {
+        let (listed, option_bytes) = (0..0x1000, 0x1fff_7800..0x1fff_7a10);
+        let mut map = Vec::new();
+        add_external_flash(&mut map, std::slice::from_ref(&listed), &cores());
+        let before = flash(&map);
+        add_external_flash(&mut map, std::slice::from_ref(&option_bytes), &cores());
+        assert_eq!(flash(&map), before);
     }
 }

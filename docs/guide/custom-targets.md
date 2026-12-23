@@ -58,6 +58,29 @@ const [svd] = await fetchChipSvds(pack, 'STM32F429ZITx');
 The family holds that one chip and is named `<family> (<chip>)`. Loading a family replaces any
 other with the same name, so this keeps the rest of a built-in family available.
 
+### External flash
+
+A chip that runs from external flash often comes with one flash algorithm per board, all marked
+as the default for the same addresses. probe-rs will not guess between them, so such a family has
+`choices` to settle before it is loaded:
+
+```ts
+const { chooseAlgorithms } = await import('@probe-web/client/targets');
+
+family.choices;   // [{ start: 0x8000000, end: 0xc000000, algorithms: ['…_a_qspi', '…_frdm'] }]
+await client.loadChipFamily(await chooseAlgorithms(family, ['…_frdm']));
+```
+
+Name one algorithm from each choice. The wrong one can fail to erase or program the flash, so ask
+someone who knows the board. `packToYaml` returns `choices` too.
+
+A description is not always enough. Some chips, often ones that boot from ROM into external
+flash, need their own steps to keep debug access through a reset. Those are part of probe-rs, so
+flashing such a chip fails with "Failed to reset, and then halt the CPU" until probe-rs knows it.
+The NXP RW612 is one.
+
+### Finding the pack
+
 If you know the board but not the pack, Arm's board index has both:
 
 ```ts
@@ -107,3 +130,6 @@ and, for pack files, `svds-found`.
 Its "find a board" button loads Arm's board index, lists the board of an attached DAPLink probe,
 and lets the search box match board names. Choosing a board selects its chip, downloading the
 description first if probe-rs does not already have one. Nothing is requested before the click.
+
+Where a pack leaves the flash algorithm open, the picker asks, and suggests the one named most
+like the board.

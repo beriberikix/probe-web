@@ -14,6 +14,7 @@
 //! unchanged.
 
 mod algorithm_binary;
+mod choice;
 mod fault;
 mod flash_device;
 mod flm;
@@ -28,10 +29,11 @@ use probe_rs_target::{
 };
 use std::collections::HashMap;
 
+pub use choice::{AlgorithmChoice, algorithm_choices, drop_defaults};
 pub use fault::Fault;
 pub use flm::extract_flash_algo;
 pub use pack::{ChipFiles, chip_files, families_from_pack, family_from_pdsc, svds_from_pack};
-pub use yaml::serialize_to_yaml_string;
+pub use yaml::{compact, serialize_to_yaml_string};
 
 /// Space probe-rs reserves in front of a flash algorithm when it does not yet know the
 /// target's architecture.
