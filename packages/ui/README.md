@@ -12,7 +12,7 @@ npm install @probe-web/ui
 | Element | Purpose | Key events |
 |---|---|---|
 | `<probe-device-picker>` | List the client's probes; authorize a new WebUSB device | `probe-selected`, `device-authorized` |
-| `<probe-target-picker>` | Search the chip registry; import target YAML, CMSIS `.pack` or `.FLM` | `chip-selected`, `family-imported`, `svds-found` |
+| `<probe-target-picker>` | Search the chip registry; import target YAML, CMSIS `.pack` or `.FLM`, or find a board in Arm's online index | `chip-selected`, `family-imported`, `svds-found` |
 | `<probe-flash-panel>` | Pick or watch an image, flash with live progress, verify, erase | `flash-done`, `flash-failed`, `verify-done`, `erase-done`, `artifact-changed` |
 | `<probe-rtt-terminal>` | xterm.js terminal running the monitor loop: RTT (String or defmt), semihosting; typed input to down channel 0 | `monitor-event`, `monitor-exit` |
 | `<probe-semihosting-console>` | Semihosting stdout/stderr and exit status, fed from an RTT terminal | none |

@@ -51,6 +51,9 @@ impl<T: Read + Seek> Pack<T> {
     }
 }
 
+/// Reads one of a pack's files by the path its `.pdsc` gives, wherever the files are.
+type ReadFile<'a> = dyn FnMut(&str) -> Result<Vec<u8>> + 'a;
+
 /// Every chip family described by a CMSIS pack.
 ///
 /// `bytes` is the whole `.pack` file, which is an ordinary zip archive.
@@ -60,13 +63,146 @@ pub fn families_from_pack(bytes: Vec<u8>) -> Result<Vec<ChipFamily>> {
     };
 
     let pdsc = read_pdsc(&mut pack)?;
-    let package = Package::from_string(&pdsc)
-        .map_err(|e| anyhow!("{e}"))
-        .context(Fault::BadPdsc)?;
+    let package = parse_pdsc(&pdsc)?;
 
     let mut families = Vec::new();
-    extract_families(package, &mut pack, &mut families)?;
+    extract_families(package, &mut |path| pack.read_bytes(path), &mut families)?;
     Ok(families)
+}
+
+/// The files of an unpacked pack that describe one chip, as paths relative to its `.pdsc`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChipFiles {
+    /// The `.FLM` flash algorithms, each listed once.
+    pub algorithms: Vec<String>,
+    /// The SVDs, one per distinct file: a multicore chip may have one for each core.
+    pub svds: Vec<String>,
+}
+
+/// Which files [`family_from_pdsc`] needs for `chip`, given a pack's `.pdsc` alone.
+pub fn chip_files(pdsc: &str, chip: &str) -> Result<ChipFiles> {
+    let package = parse_chip(pdsc, chip)?;
+    let device = package
+        .devices
+        .0
+        .into_values()
+        .next()
+        .ok_or(Fault::NoChip)?;
+    let paths = |all: Vec<String>| {
+        let mut unique: Vec<String> = Vec::new();
+        for path in all {
+            let path = path.replace('\\', "/");
+            if !unique.contains(&path) {
+                unique.push(path);
+            }
+        }
+        unique
+    };
+    Ok(ChipFiles {
+        algorithms: paths(
+            device
+                .algorithms
+                .iter()
+                .map(|a| a.file_name.to_string_lossy().into_owned())
+                .collect(),
+        ),
+        svds: paths(
+            device
+                .processors
+                .iter()
+                .filter_map(|p| p.svd.clone())
+                .collect(),
+        ),
+    })
+}
+
+/// One chip out of a pack that is published unzipped: its `.pdsc`, plus the flash algorithms
+/// [`chip_files`] listed, keyed by path.
+///
+/// The family is named `<family> (<chip>)`. Loading a family into probe-rs's registry replaces
+/// any family of the same name, so a one-chip family under the pack's own name would remove
+/// every sibling chip probe-rs already knows.
+pub fn family_from_pdsc(
+    pdsc: &str,
+    chip: &str,
+    files: &HashMap<String, Vec<u8>>,
+) -> Result<ChipFamily> {
+    let package = parse_chip(pdsc, chip)?;
+
+    let mut families = Vec::new();
+    extract_families(
+        package,
+        &mut |path| {
+            files
+                .get(&path.replace('\\', "/"))
+                .cloned()
+                .ok_or_else(|| anyhow!("'{path}' was not supplied"))
+        },
+        &mut families,
+    )?;
+    let mut family = families.pop().ok_or(Fault::NoChip)?;
+    family.name = format!("{} ({})", family.name, family.variants[0].name);
+    Ok(family)
+}
+
+fn parse_pdsc(pdsc: &str) -> Result<Package> {
+    Package::from_string(pdsc)
+        .map_err(|e| anyhow!("{e}"))
+        .context(Fault::BadPdsc)
+}
+
+/// Parse a `.pdsc`, keeping only `chip`, matched without regard to case.
+///
+/// A `<device>` may list `<variant>`s, usually its packages, and the parser then returns those
+/// in place of the device. Boards are often described by the device's own name, so when that is
+/// what was asked for the variants are taken out first, leaving what they have in common.
+fn parse_chip(pdsc: &str, chip: &str) -> Result<Package> {
+    let only_chip = |pdsc: &str| -> Result<Package> {
+        let mut package = parse_pdsc(pdsc)?;
+        package
+            .devices
+            .0
+            .retain(|name, _| name.eq_ignore_ascii_case(chip));
+        Ok(package)
+    };
+
+    let mut package = only_chip(pdsc)?;
+    if package.devices.0.is_empty()
+        && let Some(stripped) = without_variants(pdsc, chip)?
+    {
+        package = only_chip(&stripped)?;
+        // Memory given only per variant: there is no one description of the device to use.
+        package.devices.0.retain(|_, d| !d.memories.0.is_empty());
+    }
+    if package.devices.0.is_empty() {
+        return Err(Error::from(Fault::NoChip).context(format!("no chip named '{chip}'")));
+    }
+    Ok(package)
+}
+
+/// The `.pdsc` with the `<variant>`s of the `<device>` called `chip` removed, or `None` if it
+/// has no such device with variants.
+fn without_variants(pdsc: &str, chip: &str) -> Result<Option<String>> {
+    let document = roxmltree::Document::parse(pdsc).context(Fault::BadPdsc)?;
+    let mut variants: Vec<_> = document
+        .descendants()
+        .filter(|n| {
+            n.has_tag_name("device")
+                && n.attribute("Dname")
+                    .is_some_and(|name| name.eq_ignore_ascii_case(chip))
+        })
+        .flat_map(|device| device.children().filter(|n| n.has_tag_name("variant")))
+        .map(|variant| variant.range())
+        .collect();
+    if variants.is_empty() {
+        return Ok(None);
+    }
+    variants.sort_by_key(|range| range.start);
+    let mut stripped = pdsc.to_string();
+    for range in variants.into_iter().rev() {
+        stripped.replace_range(range, "");
+    }
+    Ok(Some(stripped))
 }
 
 /// Every SVD in a pack, as `(name, xml)`.
@@ -122,12 +258,12 @@ fn read_pdsc<T: Read + Seek>(pack: &mut Pack<T>) -> Result<String> {
     Ok(pdsc)
 }
 
-fn process_flash_algo<T: Read + Seek>(
+fn process_flash_algo(
     flash_algorithm: &Algorithm,
-    pack: &mut Pack<T>,
+    read: &mut ReadFile<'_>,
 ) -> Result<RawFlashAlgorithm> {
     let file_name = flash_algorithm.file_name.to_string_lossy().to_string();
-    let algo_bytes = pack.read_bytes(&file_name)?;
+    let algo_bytes = read(&file_name)?;
     let mut algo = crate::flm::extract_flash_algo(
         None,
         &algo_bytes,
@@ -146,9 +282,9 @@ fn process_flash_algo<T: Read + Seek>(
     Ok(algo)
 }
 
-fn extract_families<T: Read + Seek>(
+fn extract_families(
     pdsc: Package,
-    pack: &mut Pack<T>,
+    read: &mut ReadFile<'_>,
     families: &mut Vec<ChipFamily>,
 ) -> Result<()> {
     // Forge a definition file for each device in the .pdsc file.
@@ -183,7 +319,7 @@ fn extract_families<T: Read + Seek>(
             .algorithms
             .iter()
             .filter_map(
-                |flash_algorithm| match process_flash_algo(flash_algorithm, pack) {
+                |flash_algorithm| match process_flash_algo(flash_algorithm, read) {
                     Ok(algo) => {
                         // Add the algo to the family's algos if it is not already there, so
                         // the same blob is not stored twice.

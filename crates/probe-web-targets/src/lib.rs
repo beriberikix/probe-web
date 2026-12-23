@@ -30,7 +30,7 @@ use std::collections::HashMap;
 
 pub use fault::Fault;
 pub use flm::extract_flash_algo;
-pub use pack::{families_from_pack, svds_from_pack};
+pub use pack::{ChipFiles, chip_files, families_from_pack, family_from_pdsc, svds_from_pack};
 pub use yaml::serialize_to_yaml_string;
 
 /// Space probe-rs reserves in front of a flash algorithm when it does not yet know the

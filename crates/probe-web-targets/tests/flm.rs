@@ -201,6 +201,69 @@ fn the_committed_fixture_pack_imports() {
     );
 }
 
+/// An unpacked pack, two chips to a family, with the paths spelled as vendors spell them.
+const PDSC: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<package schemaVersion="1.7.2">
+  <vendor>Test</vendor><name>Test_DFP</name><description>test</description><url>https://example.com/</url>
+  <releases><release version="1.0.0" date="2026-01-01">first</release></releases>
+  <devices>
+    <family Dfamily="Test Series" Dvendor="Test:0">
+      <processor Dcore="Cortex-M4" DcoreVersion="r0p1" Dfpu="0" Dmpu="0" Dendian="Little-endian"/>
+      <debug svd="SVD\test.svd"/>
+      <memory name="FLASH" access="rx" start="0x08000000" size="0x10000" startup="1" default="1"/>
+      <memory name="SRAM" access="rw" start="0x20000000" size="0x4000" default="1"/>
+      <algorithm name="Flash\main.FLM" start="0x08000000" size="0x10000" default="1"/>
+      <device Dname="TestA"><algorithm name="Flash/otp.FLM" start="0x1FFF7800" size="0x210" default="0"/></device>
+      <device Dname="TestB"/>
+      <device Dname="TestD"><variant Dvariant="TestD-QFN"/><variant Dvariant="TestD-BGA"/></device>
+      <device Dname="TestE"><variant Dvariant="TestE-QFN"/></device>
+    </family>
+  </devices>
+</package>"#;
+
+#[test]
+fn a_pdsc_names_the_files_one_chip_needs() {
+    let mut files = probe_web_targets::chip_files(PDSC, "testa").unwrap();
+    files.algorithms.sort();
+    assert_eq!(files.algorithms, ["Flash/main.FLM", "Flash/otp.FLM"]);
+    assert_eq!(files.svds, ["SVD/test.svd"]);
+    assert_eq!(
+        probe_web_targets::chip_files(PDSC, "TestB")
+            .unwrap()
+            .algorithms,
+        ["Flash/main.FLM"]
+    );
+
+    let err = probe_web_targets::chip_files(PDSC, "TestC").unwrap_err();
+    assert_eq!(
+        probe_web_targets::Fault::of(&err),
+        Some(probe_web_targets::Fault::NoChip)
+    );
+}
+
+/// Arm's board index names the `<device>`, which the parser replaces with its variants.
+#[test]
+fn a_device_with_variants_is_found_by_either_name() {
+    for chip in ["TestD", "TestD-BGA"] {
+        let family = probe_web_targets::family_from_pdsc(PDSC, chip, &Default::default()).unwrap();
+        assert_eq!(family.variants.len(), 1);
+        assert_eq!(family.variants[0].name, chip);
+        assert_eq!(family.variants[0].memory_map.len(), 2);
+    }
+}
+
+/// The registry drops a family when another of the same name is loaded, so a single chip must
+/// not arrive under the name of the family it was taken from.
+#[test]
+fn one_chip_from_a_pdsc_is_a_family_of_its_own() {
+    let family = probe_web_targets::family_from_pdsc(PDSC, "TestB", &Default::default()).unwrap();
+    assert_eq!(family.name, "Test Series (TestB)");
+    assert_eq!(family.variants.len(), 1);
+
+    let yaml = probe_web_targets::serialize_to_yaml_string(&family).unwrap();
+    assert_eq!(load_like_the_worker(&yaml).variants[0].name, "TestB");
+}
+
 /// The failure a user is most likely to hit: picking the wrong file. It has to come back
 /// as a typed fault, since that is what the picker shows.
 #[test]

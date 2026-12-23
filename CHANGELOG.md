@@ -3,6 +3,22 @@
 Notable changes to probe-web. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+
+**Chips from published packs, without downloading the pack.** `fetchChip(pack, chip)` in
+`@probe-web/client/targets` fetches a pack's `.pdsc` and one chip's flash algorithms from Arm's
+unzipped copy at `pack-content.cmsis.io`, and returns target YAML for `loadChipFamily`.
+`fetchChipSvds` does the same for the chip's SVDs. `fetchBoards` reads Arm's board index, which
+names the pack for each board's chip, and `boardsForProbe` picks out the board of a DAPLink probe.
+Thanks to @thegecko for pointing the services out (#17).
+
+`<probe-target-picker>` has a "find a board" button that uses them. It contacts Arm's servers
+only when clicked.
+
+`ChipFamilyYaml` has an `algorithms` count, so a page can say when a chip cannot be flashed.
+
 ## 0.6.0 - 2026-09-20
 
 Smaller, and no longer particular about your bundler.

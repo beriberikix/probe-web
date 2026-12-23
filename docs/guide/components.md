@@ -157,7 +157,7 @@ runtime helper they need — the `_SEGGER_RTT` lookup behind `<probe-rtt-termina
 from `@probe-web/client/elf`, which is plain JavaScript. So a page that uses the components
 without connecting a probe never fetches the SDK's wasm module or the probe-rs worker, and a
 bundler never puts them in its output. `<probe-target-picker>` is the one exception: importing
-a CMSIS pack needs wasm, and it is loaded when a pack is actually picked.
+a CMSIS pack needs wasm, and it is loaded when a pack is picked or a board is looked up.
 
 `@probe-web/client` still needs one Vite setting, because it addresses its Worker and wasm
 with `new URL(..., import.meta.url)`; see

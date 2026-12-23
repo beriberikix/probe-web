@@ -30,6 +30,9 @@ pub struct ChipFamilyYaml {
     pub name: String,
     /// How many chip variants the family describes.
     pub variants: usize,
+    /// How many flash algorithms it carries. With none, its chips can be debugged but not
+    /// flashed.
+    pub algorithms: usize,
     /// The family as target YAML.
     pub yaml: String,
 }
@@ -55,16 +58,52 @@ pub fn init_targets() {
 #[wasm_bindgen(js_name = packToYaml)]
 pub fn pack_to_yaml(bytes: Vec<u8>) -> Result<Vec<ChipFamilyYaml>, JsValue> {
     let families = crate::families_from_pack(bytes).map_err(js_error)?;
-    families
-        .iter()
-        .map(|family| {
-            Ok(ChipFamilyYaml {
-                name: family.name.clone(),
-                variants: family.variants.len(),
-                yaml: crate::serialize_to_yaml_string(family).map_err(js_error)?,
-            })
-        })
-        .collect()
+    families.iter().map(family_yaml).collect()
+}
+
+fn family_yaml(family: &probe_rs_target::ChipFamily) -> Result<ChipFamilyYaml, JsValue> {
+    Ok(ChipFamilyYaml {
+        name: family.name.clone(),
+        variants: family.variants.len(),
+        algorithms: family.flash_algorithms.len(),
+        yaml: crate::serialize_to_yaml_string(family).map_err(js_error)?,
+    })
+}
+
+/// The files that describe one chip, as paths relative to the `.pdsc`.
+#[wasm_bindgen(getter_with_clone)]
+pub struct PdscChipFiles {
+    /// The `.FLM` flash algorithms.
+    pub algorithms: Vec<String>,
+    /// The SVDs.
+    pub svds: Vec<String>,
+}
+
+/// Which of an unpacked pack's files to download for one chip.
+#[wasm_bindgen(js_name = pdscChipFiles)]
+pub fn pdsc_chip_files(pdsc: &str, chip: &str) -> Result<PdscChipFiles, JsValue> {
+    let files = crate::chip_files(pdsc, chip).map_err(js_error)?;
+    Ok(PdscChipFiles {
+        algorithms: files.algorithms,
+        svds: files.svds,
+    })
+}
+
+/// One chip from an unpacked pack. `paths` are the algorithms `pdscChipFiles` listed, and
+/// `contents` their bytes in the same order.
+#[wasm_bindgen(js_name = pdscToYaml)]
+pub fn pdsc_to_yaml(
+    pdsc: &str,
+    chip: &str,
+    paths: Vec<String>,
+    contents: Vec<js_sys::Uint8Array>,
+) -> Result<ChipFamilyYaml, JsValue> {
+    let files = paths
+        .into_iter()
+        .zip(contents.iter().map(js_sys::Uint8Array::to_vec))
+        .collect();
+    let family = crate::family_from_pdsc(pdsc, chip, &files).map_err(js_error)?;
+    family_yaml(&family)
 }
 
 /// Every SVD inside a CMSIS `.pack`.

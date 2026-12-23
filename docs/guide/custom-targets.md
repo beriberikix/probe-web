@@ -39,6 +39,42 @@ const [svd] = await packSvds(packBytes);           // { name, xml }
 await dbg.loadSvd(new TextEncoder().encode(svd.xml), svd.name);
 ```
 
+## Without downloading the pack
+
+A pack can run to hundreds of megabytes, most of it examples and drivers. Arm publishes every
+pack unzipped, so for one chip it is enough to fetch the `.pdsc` and that chip's flash
+algorithms:
+
+```ts
+const { fetchChip, fetchChipSvds } = await import('@probe-web/client/targets');
+
+const pack = { vendor: 'Keil', name: 'STM32F4xx_DFP', version: '3.1.1' };
+const family = await fetchChip(pack, 'STM32F429ZITx');
+await client.loadChipFamily(family.yaml);
+
+const [svd] = await fetchChipSvds(pack, 'STM32F429ZITx');
+```
+
+The family holds that one chip and is named `<family> (<chip>)`. Loading a family replaces any
+other with the same name, so this keeps the rest of a built-in family available.
+
+If you know the board but not the pack, Arm's board index has both:
+
+```ts
+const { fetchBoards, boardsForProbe } = await import('@probe-web/client/targets');
+
+const boards = await fetchBoards();
+const [board] = boardsForProbe(boards, probe);     // by the probe's serial number
+const { name, pack } = board.devices[0];
+```
+
+`boardsForProbe` recognises boards with an on-board DAPLink probe, whose serial number starts
+with a board code. It returns an empty list for other probes; search `boards` by name instead.
+
+These functions call `solar-search.api.keil.arm.com` and `pack-content.cmsis.io`, which are run
+by Arm. The board request is the same for everyone and carries no serial number; a pack request
+reveals which pack and files are wanted.
+
 ## From a flash algorithm
 
 ```ts
@@ -60,9 +96,14 @@ must run at the address its linker script chose.
 
 Failures carry a `kind`, so a UI can tell a wrong file from an unsupported one:
 `bad-archive`, `no-pdsc`, `bad-pdsc`, `bad-elf`, `no-flash-device` or `targets`.
+The functions that download add `no-chip`, when the pack does not describe the chip, and `fetch`.
 
 ## In the UI
 
 `<probe-target-picker>` searches the chips the client knows and imports target YAML,
 `.pack` and `.FLM` files, loading the result into the client. It fires `family-imported`
-and, for packs, `svds-found`.
+and, for pack files, `svds-found`.
+
+Its "find a board" button loads Arm's board index, lists the board of an attached DAPLink probe,
+and lets the search box match board names. Choosing a board selects its chip, downloading the
+description first if probe-rs does not already have one. Nothing is requested before the click.

@@ -70,3 +70,73 @@ test('target picker reports a wrong file as a readable error', async ({ page }) 
   });
   await expect(picker).toContainText(/import failed:.*not a readable \.pack archive/);
 });
+
+test('target picker finds a board online and imports only its chip', async ({ page }) => {
+  test.slow();
+  // Both services are mocked: the suite must not depend on someone else's uptime.
+  const pack = { vendor: 'Test', name: 'Test_DFP', version: '1.0.0' };
+  const requests: string[] = [];
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.route('https://solar-search.api.keil.arm.com/**', (route) => {
+    requests.push('boards');
+    return route.fulfill({
+      headers: cors,
+      json: {
+        data: {
+          boards: [
+            { id: 'new', name: 'Novel Board', description: '', detect_code: null, devices: [{ name: 'OnlineChip', source_pack_id: pack }] },
+            { id: 'known', name: 'Known Board', description: '', detect_code: null, devices: [{ name: 'nRF52840_xxAA', source_pack_id: pack }] },
+            { id: 'gone', name: 'Gone Board', description: '', detect_code: null, devices: [{ name: 'GoneChip', source_pack_id: { ...pack, name: 'Gone_DFP' } }] },
+          ],
+        },
+      },
+    });
+  });
+  await page.route('https://pack-content.cmsis.io/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    requests.push(path);
+    if (path !== '/Test/Test_DFP/1.0.0/Test.Test_DFP.pdsc') return route.fulfill({ status: 404 });
+    return route.fulfill({
+      headers: cors,
+      body: `<package schemaVersion="1.7.2"><vendor>Test</vendor><name>Test_DFP</name><description>t</description><url>https://example.com/</url>
+        <releases><release version="1.0.0" date="2026-01-01">first</release></releases>
+        <devices><family Dfamily="nRF52 Series" Dvendor="Test:0">
+          <processor Dcore="Cortex-M4" DcoreVersion="r0p1" Dfpu="0" Dmpu="0" Dendian="Little-endian"/>
+          <memory name="FLASH" access="rx" start="0x0" size="0x10000" startup="1" default="1"/>
+          <memory name="SRAM" access="rwx" start="0x20000000" size="0x4000" default="1"/>
+          <device Dname="OnlineChip"/><device Dname="OtherChip"/>
+        </family></devices></package>`,
+    });
+  });
+
+  await page.goto('/?auto=1&transport=webusb&fake=1');
+  await expect(page.locator('#log')).toContainText('AUTORUN_DONE', { timeout: 45_000 });
+  const picker = page.locator('probe-target-picker');
+  const search = picker.locator('input[type=text]');
+  const boards = picker.locator('#boards li');
+  expect(requests).toEqual([]);
+
+  await picker.getByRole('button', { name: 'find a board' }).click();
+  await expect(picker).toContainText('3 boards');
+
+  // A chip probe-rs ships is selected without a download.
+  await search.fill('known board');
+  await boards.click();
+  await expect(page.locator('#chip')).toHaveValue('nRF52840_xxAA');
+  expect(requests).toEqual(['boards']);
+
+  await search.fill('novel');
+  await boards.click();
+  await expect(page.locator('#chip')).toHaveValue('OnlineChip');
+  await expect(picker).toContainText('imported nRF52 Series (OnlineChip): 1 new family');
+  await expect(picker).toContainText('cannot be flashed');
+  await search.fill('OtherChip');
+  await expect(picker).toContainText('no match');
+  // The built-in family that shares the pack's family name is still there.
+  await search.fill('nRF52840_xxAA');
+  await expect(picker.locator('li', { hasText: 'nRF52840_xxAA' }).first()).toBeVisible();
+
+  await search.fill('gone');
+  await boards.click();
+  await expect(picker).toContainText(/import failed: could not download Test\.Gone_DFP\.pdsc/);
+});
