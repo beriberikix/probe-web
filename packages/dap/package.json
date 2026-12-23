@@ -37,6 +37,6 @@
     "@vscode/debugprotocol": "^1.68.0"
   },
   "devDependencies": {
-    "vitest": "^2.1.0"
+    "vitest": "^5.1.2"
   }
 }
