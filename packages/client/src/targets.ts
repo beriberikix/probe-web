@@ -22,11 +22,26 @@ import init, {
   flmToAlgorithm as flmToAlgorithmWasm,
   pdscChipFiles,
   pdscToYaml,
+  dropDefaults,
+  type ChipFamilyYaml as WasmFamily,
 } from '../targets/probe_web_targets.js';
 import { fetchPackFile, fetchPdsc, type PackId } from './pack-index.ts';
 
 export { boardsForProbe, fetchBoards } from './pack-index.ts';
 export type { Board, BoardDevice, PackId } from './pack-index.ts';
+
+/**
+ * Flash algorithms that a pack all marks as the default for the same flash, typically one per
+ * board. probe-rs will not program that flash until one is chosen with {@link chooseAlgorithms}.
+ */
+export interface AlgorithmChoice {
+  /** The first address of the flash they program. */
+  start: number;
+  /** The address after its last. */
+  end: number;
+  /** The algorithms' names. */
+  algorithms: string[];
+}
 
 /** One chip family out of a pack. */
 export interface ChipFamilyYaml {
@@ -36,6 +51,8 @@ export interface ChipFamilyYaml {
   variants: number;
   /** How many flash algorithms it carries. With none, its chips can be debugged but not flashed. */
   algorithms: number;
+  /** What to settle with {@link chooseAlgorithms} before flashing. Usually empty. */
+  choices: AlgorithmChoice[];
   /** The family as target YAML, ready for `client.loadChipFamily`. */
   yaml: string;
 }
@@ -72,10 +89,30 @@ async function ensureWasm(): Promise<void> {
   await ready;
 }
 
+const plain = (f: WasmFamily): ChipFamilyYaml => ({
+  name: f.name,
+  variants: f.variants,
+  algorithms: f.algorithms,
+  choices: f.choices.map((c) => ({ start: c.start, end: c.end, algorithms: c.algorithms })),
+  yaml: f.yaml,
+});
+
+/**
+ * Settle a family's {@link ChipFamilyYaml.choices}: name one algorithm from each. Returns the
+ * YAML to load, in which the others are no longer defaults.
+ */
+export async function chooseAlgorithms(family: ChipFamilyYaml, chosen: string[]): Promise<string> {
+  await ensureWasm();
+  const rejected = family.choices
+    .filter((c) => c.algorithms.some((name) => chosen.includes(name)))
+    .flatMap((c) => c.algorithms.filter((name) => !chosen.includes(name)));
+  return dropDefaults(family.yaml, rejected);
+}
+
 /** Every chip family described by a CMSIS `.pack`. */
 export async function packToYaml(bytes: Uint8Array): Promise<ChipFamilyYaml[]> {
   await ensureWasm();
-  return packToYamlWasm(bytes).map((f) => ({ name: f.name, variants: f.variants, algorithms: f.algorithms, yaml: f.yaml }));
+  return packToYamlWasm(bytes).map(plain);
 }
 
 /** Every SVD inside a CMSIS `.pack`, for the Peripherals view. */
@@ -97,8 +134,7 @@ export async function fetchChip(pack: PackId, chip: string): Promise<ChipFamilyY
   const contents = await Promise.all(
     algorithms.map(async (path) => new Uint8Array(await (await fetchPackFile(pack, path)).arrayBuffer())),
   );
-  const f = pdscToYaml(pdsc, chip, algorithms, contents);
-  return { name: f.name, variants: f.variants, algorithms: f.algorithms, yaml: f.yaml };
+  return plain(pdscToYaml(pdsc, chip, algorithms, contents));
 }
 
 /** The SVDs for one chip from a published pack, fetched like {@link fetchChip}. */

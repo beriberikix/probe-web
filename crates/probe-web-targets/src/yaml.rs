@@ -13,7 +13,9 @@ use anyhow::Result;
 use probe_rs_target::{ChipFamily, MemoryRange as _, RawFlashAlgorithm};
 use std::{borrow::Cow, fmt::Write, ops::Range};
 
-fn compact(family: &ChipFamily) -> ChipFamily {
+/// Sort the memory maps and merge flash algorithms that differ only in name or size, as
+/// [`serialize_to_yaml_string`] does before writing.
+pub fn compact(family: &ChipFamily) -> ChipFamily {
     let mut out = family.clone();
 
     sort_memory_regions(&mut out);

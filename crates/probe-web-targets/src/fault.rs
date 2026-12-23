@@ -76,7 +76,6 @@ impl std::error::Error for Fault {}
 #[cfg(test)]
 mod tests {
     use super::Fault;
-    use anyhow::Context as _;
 
     /// `flm.rs` adds a plain string context *after* the fault, so the fault is buried.
     /// It still has to be findable; a lookup through `chain()` alone returns nothing for

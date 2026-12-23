@@ -19,7 +19,17 @@ only when clicked.
 
 `ChipFamilyYaml` has an `algorithms` count, so a page can say when a chip cannot be flashed.
 
+**Choosing between flash algorithms.** Some packs mark several algorithms as the default for the
+same flash, usually one per board, and probe-rs then refuses to flash. `ChipFamilyYaml.choices`
+lists them, `chooseAlgorithms` settles them, and `<probe-target-picker>` asks before loading.
+
+**NXP RW612.** The in-browser probe-rs can reset it without losing debug access, which flashing
+needs. Its description comes from the online pack; tested on an FRDM-RW612.
+
 ### Fixed
+
+Chips whose pack lists no flash, because it is external, are imported with a flash region taken
+from their default flash algorithm. Without one, "erase all" passed over that flash.
 
 `fromEmbedToml` could take quadratic time on a crafted `Embed.toml`. `iconMarkup` returns an empty
 string for a name that is not an icon, instead of putting the name into the markup.

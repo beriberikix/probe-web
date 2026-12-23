@@ -33,8 +33,22 @@ pub struct ChipFamilyYaml {
     /// How many flash algorithms it carries. With none, its chips can be debugged but not
     /// flashed.
     pub algorithms: usize,
+    /// What has to be settled with `dropDefaults` before all of its flash can be programmed.
+    pub choices: Vec<AlgorithmChoice>,
     /// The family as target YAML.
     pub yaml: String,
+}
+
+/// Flash algorithms that compete for the same flash.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Clone)]
+pub struct AlgorithmChoice {
+    /// The first address of the flash.
+    pub start: f64,
+    /// The address after its last.
+    pub end: f64,
+    /// The algorithms' names.
+    pub algorithms: Vec<String>,
 }
 
 /// An SVD found inside a pack.
@@ -66,8 +80,23 @@ fn family_yaml(family: &probe_rs_target::ChipFamily) -> Result<ChipFamilyYaml, J
         name: family.name.clone(),
         variants: family.variants.len(),
         algorithms: family.flash_algorithms.len(),
+        // On what the YAML will hold: writing it merges algorithms that differ only in name.
+        choices: crate::algorithm_choices(&crate::compact(family))
+            .into_iter()
+            .map(|c| AlgorithmChoice {
+                start: c.range.start as f64,
+                end: c.range.end as f64,
+                algorithms: c.algorithms,
+            })
+            .collect(),
         yaml: crate::serialize_to_yaml_string(family).map_err(js_error)?,
     })
+}
+
+/// Take the `default` mark off the named flash algorithms, so that their competitors win.
+#[wasm_bindgen(js_name = dropDefaults)]
+pub fn drop_defaults(yaml: &str, algorithms: Vec<String>) -> String {
+    crate::drop_defaults(yaml, &algorithms)
 }
 
 /// The files that describe one chip, as paths relative to the `.pdsc`.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fakeFlm } from './flm.ts';
 
 test('target picker searches the registry, shows chip info, imports YAML', async ({ page }) => {
   // Heavy for a UI test: it needs a connected client for the chip registry, so the page loads the
@@ -139,4 +140,55 @@ test('target picker finds a board online and imports only its chip', async ({ pa
   await search.fill('gone');
   await boards.click();
   await expect(picker).toContainText(/import failed: could not download Test\.Gone_DFP\.pdsc/);
+});
+
+test('target picker asks which flash algorithm fits a board with external flash', async ({ page }) => {
+  test.slow();
+  const pack = { vendor: 'Test', name: 'Ext_DFP', version: '1.0.0' };
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.route('https://solar-search.api.keil.arm.com/**', (route) =>
+    route.fulfill({
+      headers: cors,
+      json: { data: { boards: [{ id: 'x', name: 'FRDM-EXT1', description: '', detect_code: null, devices: [{ name: 'ExtChip', source_pack_id: pack }] }] } },
+    }),
+  );
+  // The chip lists no flash of its own, and both algorithms claim to be the default for it.
+  const flash = { start: 0x0800_0000, size: 0x40_0000 };
+  const files: Record<string, string | Buffer> = {
+    'Test.Ext_DFP.pdsc': `<package schemaVersion="1.7.2"><vendor>Test</vendor><name>Ext_DFP</name><description>t</description><url>https://example.com/</url>
+      <releases><release version="1.0.0" date="2026-01-01">first</release></releases>
+      <devices><family Dfamily="Ext Series" Dvendor="Test:0">
+        <processor Dcore="Cortex-M33" DcoreVersion="r0p4" Dfpu="0" Dmpu="0" Dendian="Little-endian"/>
+        <memory name="SRAM" access="rwx" start="0x20000000" size="0x10000" default="1"/>
+        <algorithm name="Flash/Generic.FLM" start="0x08000000" size="0x400000" RAMstart="0x20000000" RAMsize="0x1000" default="1"/>
+        <algorithm name="Flash/Ext_FRDM.FLM" start="0x08000000" size="0x400000" RAMstart="0x20000000" RAMsize="0x1000" default="1"/>
+        <device Dname="ExtChip"/>
+      </family></devices></package>`,
+    'Flash/Generic.FLM': fakeFlm({ ...flash, code: 1 }),
+    'Flash/Ext_FRDM.FLM': fakeFlm({ ...flash, code: 2 }),
+  };
+  await page.route('https://pack-content.cmsis.io/**', (route) => {
+    const body = files[new URL(route.request().url()).pathname.replace('/Test/Ext_DFP/1.0.0/', '')];
+    return body ? route.fulfill({ headers: cors, body }) : route.fulfill({ status: 404 });
+  });
+
+  await page.goto('/?auto=1&transport=webusb&fake=1');
+  await expect(page.locator('#log')).toContainText('AUTORUN_DONE', { timeout: 45_000 });
+  const picker = page.locator('probe-target-picker');
+  await picker.getByRole('button', { name: 'find a board' }).click();
+  await picker.locator('input[type=text]').fill('frdm-ext');
+  await picker.locator('#boards li').click();
+
+  // The one named like the board is suggested, and nothing is loaded until it is confirmed.
+  const choice = picker.locator('#choose');
+  await expect(choice).toContainText('0x8000000…0x8400000');
+  await expect(choice.locator('option')).toHaveText(['generic', 'ext_frdm']);
+  await expect(choice.locator('select')).toHaveValue('ext_frdm');
+  await expect(page.locator('#chip')).not.toHaveValue('ExtChip');
+
+  await choice.getByRole('button', { name: 'load with this algorithm' }).click();
+  await expect(page.locator('#chip')).toHaveValue('ExtChip');
+  await expect(choice).toHaveCount(0);
+  await expect(picker).toContainText('imported Ext Series (ExtChip): 1 new family');
+  await expect(picker).toContainText('FLASH_08000000');
 });

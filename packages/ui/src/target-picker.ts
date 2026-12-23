@@ -1,15 +1,26 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Client, Wire } from '@probe-web/client';
-import type { Board, BoardDevice } from '@probe-web/client/targets';
+import type { AlgorithmChoice, Board, BoardDevice, ChipFamilyYaml } from '@probe-web/client/targets';
 import { baseStyles } from './base-style.ts';
 import { icon } from './icons.ts';
 
-/** A chip family read out of a pack, waiting for the user to choose whether to load it. */
-interface PendingFamily {
-  name: string;
-  variants: number;
-  yaml: string;
+/** A family that cannot be flashed until the user says which algorithms fit their board. */
+interface Choosing {
+  family: ChipFamilyYaml;
+  /** What to call the import once it is loaded. */
+  label: string;
+  /** The algorithm picked for each of the family's choices. */
+  picks: string[];
+  /** What to do after loading. */
+  then: () => void | Promise<void>;
+}
+
+/** The competing algorithm whose name shares most with the board's, or the pack's first. */
+function suggestAlgorithm(choice: AlgorithmChoice, board: string): string {
+  const words = board.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  const score = (name: string) => words.filter((w) => name.toLowerCase().includes(w)).length;
+  return choice.algorithms.reduce((best, name) => (score(name) > score(best) ? name : best));
 }
 
 /**
@@ -25,6 +36,9 @@ interface PendingFamily {
  *
  * "find a board" looks chips up in Arm's online board index instead, and downloads just the
  * chosen chip's description and flash algorithms. Nothing is requested until it is clicked.
+ *
+ * Where a pack has several default algorithms for the same flash, usually one per board, the
+ * user is asked which to use before the chip is loaded.
  *
  * @fires chip-selected - The user picked a chip from the search results. `detail` is the
  *   chip name (a string), as `client.attach({ chip })` takes it.
@@ -77,7 +91,9 @@ export class ProbeTargetPicker extends LitElement {
   @state() private status: string | null = null;
   @state() private error: string | null = null;
   /** Families read out of a pack, awaiting the user's choice. */
-  @state() private pending: PendingFamily[] = [];
+  @state() private pending: ChipFamilyYaml[] = [];
+  /** A family waiting for its flash algorithms to be chosen. */
+  @state() private choosing: Choosing | null = null;
   @state() private pendingFrom = '';
   @state() private svdCount = 0;
   /** Arm's board index, once the user has asked for it. */
@@ -146,6 +162,7 @@ export class ProbeTargetPicker extends LitElement {
     this.status = `reading ${file.name}…`;
     this.error = null;
     this.pending = [];
+    this.choosing = null;
     try {
       if (extension === 'pack') {
         // The pack reader is a separate ~860 KB wasm bundle; importing it here rather
@@ -182,12 +199,44 @@ export class ProbeTargetPicker extends LitElement {
     }
   }
 
-  /** Load one of the families found in a pack. */
-  private async loadPending(family: PendingFamily) {
+  /** Load a family and run `then`, first asking which algorithms to use if the pack leaves it open. */
+  private async loadOrChoose(family: ChipFamilyYaml, label: string, board: string, then: Choosing['then']) {
+    if (family.choices.length) {
+      this.status = null;
+      this.choosing = { family, label, picks: family.choices.map((c) => suggestAlgorithm(c, board)), then };
+      return;
+    }
+    await this.loadFamily(family.yaml, label);
+    if (!family.algorithms) this.status += ' — the pack has no usable flash algorithm for it, so it cannot be flashed';
+    await then();
+  }
+
+  /** Load the family being chosen for, with the algorithms picked. */
+  private async loadChosen() {
+    const choosing = this.choosing;
+    if (!choosing || this.busy) return;
+    this.busy = true;
     this.error = null;
     try {
-      await this.loadFamily(family.yaml, `${family.name} (${this.pendingFrom})`);
-      this.pending = this.pending.filter((f) => f !== family);
+      const { chooseAlgorithms } = await import('@probe-web/client/targets');
+      await this.loadFamily(await chooseAlgorithms(choosing.family, choosing.picks), choosing.label);
+      this.choosing = null;
+      await choosing.then();
+    } catch (err) {
+      this.status = null;
+      this.error = `import failed: ${(err as Error).message ?? err}`;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Load one of the families found in a pack. */
+  private async loadPending(family: ChipFamilyYaml) {
+    this.error = null;
+    try {
+      await this.loadOrChoose(family, `${family.name} (${this.pendingFrom})`, this.pendingFrom, () => {
+        this.pending = this.pending.filter((f) => f !== family);
+      });
     } catch (err) {
       this.error = `import failed: ${(err as Error).message ?? err}`;
     }
@@ -195,13 +244,15 @@ export class ProbeTargetPicker extends LitElement {
 
   private async loadAllPending() {
     this.error = null;
-    const all = this.pending;
+    const all = this.pending.filter((f) => !f.choices.length);
+    const rest = this.pending.filter((f) => f.choices.length);
     try {
       for (const family of all) await this.client?.loadChipFamily(family.yaml);
       await this.refresh();
       this.status = `imported ${all.length} famil${all.length === 1 ? 'y' : 'ies'} from ${this.pendingFrom} (${this.families.length} total)`;
       this.dispatchEvent(new CustomEvent('family-imported', { detail: this.pendingFrom, bubbles: true, composed: true }));
-      this.pending = [];
+      this.pending = rest;
+      if (rest.length) this.status += ` — ${rest.length} left: click each to choose its flash algorithm`;
     } catch (err) {
       this.error = `import failed: ${(err as Error).message ?? err}`;
     }
@@ -239,12 +290,13 @@ export class ProbeTargetPicker extends LitElement {
   }
 
   /** Select a board's chip, first downloading its description if the registry lacks it. */
-  private async selectDevice(device: BoardDevice) {
+  private async selectDevice(board: Board, device: BoardDevice) {
     const client = this.client;
     if (!client || this.busy) return;
     this.busy = true;
     this.error = null;
     this.status = null;
+    this.choosing = null;
     try {
       // probe-rs's own description is preferred: it is tuned by hand, and it needs no download.
       const known = await client.chipInfo(device.name).then(() => true, () => false);
@@ -257,16 +309,33 @@ export class ProbeTargetPicker extends LitElement {
           this.status = null;
           return;
         }
-        await this.loadFamily(family.yaml, family.name);
-        if (!family.algorithms) this.status += ' — the pack has no usable flash algorithm for it, so it cannot be flashed';
+        await this.loadOrChoose(family, family.name, board.name, () => this.select(device.name));
+      } else {
+        await this.select(device.name);
       }
-      await this.select(device.name);
     } catch (err) {
       this.status = null;
       this.error = `import failed: ${(err as Error).message ?? err}`;
     } finally {
       this.busy = false;
     }
+  }
+
+  private renderChoice(choosing: Choosing) {
+    return html`
+      <div id="choose">
+        <div class="muted info">${choosing.family.name} has several flash algorithms for the same flash. Which fits your board?</div>
+        ${choosing.family.choices.map((choice, i) => html`
+          <label class="row"><span class="mono">0x${choice.start.toString(16)}…0x${choice.end.toString(16)}</span>
+            <select @change=${(e: Event) => { choosing.picks[i] = (e.target as HTMLSelectElement).value; }}>
+              ${choice.algorithms.map((name) => html`<option value=${name} ?selected=${name === choosing.picks[i]}>${name}</option>`)}
+            </select>
+          </label>`)}
+        <div class="row">
+          <button @click=${this.loadChosen} ?disabled=${this.busy}>load with ${choosing.picks.length === 1 ? 'this algorithm' : 'these algorithms'}</button>
+          <button @click=${() => { this.choosing = null; }}>cancel</button>
+        </div>
+      </div>`;
   }
 
   render() {
@@ -287,6 +356,7 @@ export class ProbeTargetPicker extends LitElement {
       ${this.status ? html`<div class="ok">${this.status}</div>` : nothing}
       ${this.error ? html`<div class="err">${this.error}</div>` : nothing}
       ${this.svdCount ? html`<div class="muted">${this.svdCount} SVD${this.svdCount === 1 ? '' : 's'} found in the pack</div>` : nothing}
+      ${this.choosing ? this.renderChoice(this.choosing) : nothing}
       ${this.pending.length ? html`
         <div class="row">
           <button @click=${this.loadAllPending}>load all ${this.pending.length}</button>
@@ -301,7 +371,7 @@ export class ProbeTargetPicker extends LitElement {
       ${boardRows.length ? html`
         <div class="muted info">Boards</div>
         <ul id="boards">${boardRows.map(({ board, device }) => html`
-          <li title=${board.description} @click=${() => this.selectDevice(device)}><span>${board.name}</span><span class="fam">${device.name}</span></li>`)}
+          <li title=${board.description} @click=${() => this.selectDevice(board, device)}><span>${board.name}</span><span class="fam">${device.name}</span></li>`)}
         </ul>` : nothing}
       ${this.info ? html`
         <div class="muted info">${this.value}: ${this.info.cores.map((c) => `${c.name} (${c.core_type})`).join(', ')}</div>
