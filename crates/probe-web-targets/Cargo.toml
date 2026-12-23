@@ -21,7 +21,7 @@ log = "0.4"
 # fork revision: master's 0.32 changed several field types.
 probe-rs-target = { git = "https://github.com/beriberikix/probe-rs", branch = "webusb/nusb-0.2.7" }
 # ELF reader for .FLM flash algorithms. Same version and features as the fork's target-gen.
-goblin = { version = "0.9", default-features = false, features = [
+goblin = { version = "0.10", default-features = false, features = [
     "elf32",
     "elf64",
     "endian_fd",
