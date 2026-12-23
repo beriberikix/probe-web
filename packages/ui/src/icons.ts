@@ -68,10 +68,16 @@ const PATHS: Record<IconName, string> = {
 
 /**
  * An icon as SVG markup, for pages that build DOM without Lit. The icon is
- * `aria-hidden`: label the control that contains it.
+ * `aria-hidden`: label the control that contains it. A name that is not in the set gives an
+ * empty string.
  */
 export function iconMarkup(name: IconName, size = 16): string {
-  return `<svg class="icon icon-${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name]}</svg>`;
+  // Callers insert this as HTML, and JavaScript ones are not held to the types: only a name
+  // from the set and an actual number may reach the markup.
+  const known = (Object.keys(PATHS) as IconName[]).find((icon) => icon === name);
+  if (!known) return '';
+  const px = Number(size);
+  return `<svg class="icon icon-${known}" width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[known]}</svg>`;
 }
 
 /** An icon as a Lit template. The icon is `aria-hidden`: label the control that contains it. */

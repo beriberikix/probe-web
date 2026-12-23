@@ -58,12 +58,12 @@ function firstLoad(site, html) {
   const css = new Set();
   const queue = [];
 
-  for (const m of page.matchAll(/<script\b[^>]*>/g)) {
+  for (const m of page.matchAll(/<script\b[^>]*>/gi)) {
     if (attr(m[0], 'type') === 'module' && attr(m[0], 'src')) queue.push(resolve(site, attr(m[0], 'src')));
   }
   // `rel` is a token list: VitePress writes rel="preload stylesheet" for the one stylesheet
   // it wants fetched early, so match tokens rather than the whole attribute.
-  for (const m of page.matchAll(/<link\b[^>]*>/g)) {
+  for (const m of page.matchAll(/<link\b[^>]*>/gi)) {
     const rel = attr(m[0], 'rel').split(/\s+/);
     const file = resolve(site, attr(m[0], 'href'));
     if (!file) continue;

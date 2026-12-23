@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
 
 const PACKAGES = ['devices', 'artifacts', 'serial', 'client', 'ui'];
 const ELEMENT = 'probe-serial-monitor';
@@ -71,7 +71,8 @@ export default defineConfig({
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
   const server = createServer(async (req, res) => {
     const path = (req.url ?? '/').split('?')[0];
-    const file = join(root, path === '/' ? '/index.html' : path);
+    const file = resolve(join(root, path === '/' ? '/index.html' : path));
+    if (!file.startsWith(root + sep)) return void res.writeHead(404).end();
     try {
       const body = await readFile(file);
       // From the resolved file, never the request path: "/" has no extension, and serving
