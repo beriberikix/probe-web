@@ -110,7 +110,7 @@ declare module 'react' {
 }
 ```
 
-**React 18 and earlier** stringifies anything it does not recognise, so `session={session}`
+**React 18 and earlier** stringifies anything it does not recognize, so `session={session}`
 would set the string `[object Object]`. Set the property through a ref instead:
 
 ```tsx

@@ -110,9 +110,9 @@ import '@probe-web/ui/theme.css';
 
 It defines the tokens and styles plain `button`, `input` and `select` to match. The
 elements also render without it, using the light values as fallbacks. Set any token to
-recolour every element:
+recolor every element:
 
-| Token | What it colours |
+| Token | What it colors |
 |---|---|
 | `--pw-c-bg`, `--pw-c-bg-alt`, `--pw-c-bg-soft` | backgrounds: panels, sidebars and cards |
 | `--pw-c-text-1`, `--pw-c-text-2`, `--pw-c-text-3` | text, muted text and hints |

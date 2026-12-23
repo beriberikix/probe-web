@@ -4,7 +4,7 @@
  * WebUSB worker (see `canDisassemble`). It is the single owner of debug state for its core, so UI
  * components and the DAP adapter never call the raw endpoints directly:
  *
- * - calls are serialised (the server handles one request at a time anyway, and
+ * - calls are serialized (the server handles one request at a time anyway, and
  *   ordering matters: debug state must be cleared before the core resumes);
  * - a status poller turns `core/status` into `stopped` / `continued` events,
  *   because the server sends no halt notifications;
@@ -317,7 +317,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * traces, scopes and variables, registers and memory, plus RTT and semihosting output while
  * debugging. Get one from {@link Session.debugger}.
  *
- * Calls are serialised, so they can be issued from anywhere without interleaving. Frame ids and
+ * Calls are serialized, so they can be issued from anywhere without interleaving. Frame ids and
  * variable references belong to one stop: once the core resumes ({@link Debugger.epoch}
  * changes) they are rejected with `kind: 'stale-reference'`.
  *
@@ -405,7 +405,7 @@ export class Debugger extends EventTarget {
     this.liveRefs.clear();
   }
 
-  /** Serialise a call behind every earlier one. */
+  /** Serialize a call behind every earlier one. */
   private exclusive<T>(fn: () => Promise<T>): Promise<T> {
     const next = this.queue.then(fn, fn);
     this.queue = next.catch(() => {});

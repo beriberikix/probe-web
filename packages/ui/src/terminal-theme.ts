@@ -29,7 +29,7 @@ export function terminalTheme(scheme: ColorScheme): ITheme {
 export const terminalFontFamily = "ui-monospace, Menlo, Monaco, Consolas, 'Liberation Mono', monospace";
 
 /**
- * Give an xterm.js terminal the theme for the page's colour scheme and keep it in step
+ * Give an xterm.js terminal the theme for the page's color scheme and keep it in step
  * when the scheme changes. Returns a function that stops following the page.
  */
 export function followScheme(term: { options: { theme?: ITheme } }): () => void {

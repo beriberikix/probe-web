@@ -33,7 +33,7 @@ export interface ImportedConfig {
   programBinary?: string;
   /** Path of the SVD file the configuration names (see `programBinary`). */
   svdFile?: string;
-  /** Names of the settings that were actually recognised, for reporting back. */
+  /** Names of the settings that were actually recognized, for reporting back. */
   applied: string[];
 }
 

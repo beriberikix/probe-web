@@ -91,7 +91,7 @@ const [board] = boardsForProbe(boards, probe);     // by the probe's serial numb
 const { name, pack } = board.devices[0];
 ```
 
-`boardsForProbe` recognises boards with an on-board DAPLink probe, whose serial number starts
+`boardsForProbe` recognizes boards with an on-board DAPLink probe, whose serial number starts
 with a board code. It returns an empty list for other probes; search `boards` by name instead.
 
 These functions call `solar-search.api.keil.arm.com` and `pack-content.cmsis.io`, which are run

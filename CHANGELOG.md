@@ -124,7 +124,7 @@ only Vite understands. The stylesheet is generated into the package by
 Monaco Editor is no longer part of the workbench's or the Monaco IDE example's first load.
 It is fetched the first time there is a source file to show. For the workbench, that is the
 first stop in code with debug info. The workbench went from 1231 kB to 238 kB gzipped and the
-Monaco IDE example from 769 kB to 80 kB. Nothing about either app's behaviour changed;
+Monaco IDE example from 769 kB to 80 kB. Nothing about either app's behavior changed;
 the source panel's element still exists from the moment the dock mounts it, and breakpoint
 marks or a PC line that arrive before the editor does are replayed onto it.
 
