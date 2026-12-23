@@ -12,6 +12,21 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
+    # As under cargo below, these leave security updates alone.
+    ignore:
+      # VitePress 1 does not support Vite 8, which plugin-react 6 needs.
+      - dependency-name: "vite"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitejs/plugin-react"
+        update-types: ["version-update:semver-major"]
+      # typedoc does not support TypeScript 7.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # xterm 6 breaks the serial monitor. addon-fit 0.11 is the release that goes with it.
+      - dependency-name: "@xterm/xterm"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@xterm/addon-fit"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: cargo
     directory: /
@@ -30,6 +45,13 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "cmsis-pack"
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      # The fork uses these too: stay on its versions.
+      - dependency-name: "goblin"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "scroll"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "typed-path"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       # Has to match the wasm-bindgen-cli version the workflows install.
       - dependency-name: "wasm-bindgen"
         update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
