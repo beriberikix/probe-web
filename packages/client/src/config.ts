@@ -79,10 +79,11 @@ function parseTomlScalars(text: string): Map<string, string | number | boolean> 
       continue;
     }
 
-    const pair = /^([A-Za-z0-9_-]+)\s*=\s*(.+)$/.exec(line);
-    if (!pair) continue;
-    const key = table ? `${table}.${pair[1]}` : pair[1];
-    const value = pair[2].trim();
+    const equals = line.indexOf('=');
+    const name = line.slice(0, Math.max(equals, 0)).trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(name)) continue;
+    const key = table ? `${table}.${name}` : name;
+    const value = line.slice(equals + 1).trim();
 
     if (/^"(.*)"$/.test(value) || /^'(.*)'$/.test(value)) {
       out.set(key, value.slice(1, -1));

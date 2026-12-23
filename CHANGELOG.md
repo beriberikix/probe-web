@@ -19,6 +19,11 @@ only when clicked.
 
 `ChipFamilyYaml` has an `algorithms` count, so a page can say when a chip cannot be flashed.
 
+### Fixed
+
+`fromEmbedToml` could take quadratic time on a crafted `Embed.toml`. `iconMarkup` returns an empty
+string for a name that is not an icon, instead of putting the name into the markup.
+
 ## 0.6.0 - 2026-09-20
 
 Smaller, and no longer particular about your bundler.

@@ -118,3 +118,11 @@ describe('importConfig', () => {
     expect(importConfig('launch.json', `{"chip":"B"}`).chip).toBe('B');
   });
 });
+
+it('reads a hostile Embed.toml in linear time', () => {
+  // U+2028 survives the split into lines but `.` does not match it, so a regex over the whole
+  // line fails at the end and retries from every space.
+  const started = performance.now();
+  fromEmbedToml(`-=${' '.repeat(100_000)}x\u2028y`);
+  expect(performance.now() - started).toBeLessThan(1000);
+});
