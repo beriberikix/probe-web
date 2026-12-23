@@ -62,6 +62,13 @@ jobs:
       - name: Build the static site and docs
         run: ./scripts/build-site.sh
 
+      # The deployed site is under /probe-web/, and a link that misses the base only breaks
+      # there. The browser tests need the build above at /, so build the docs once more.
+      - name: Links work under the deployed base path
+        run: |
+          DOCS_BASE=/probe-web/ npx vitepress build docs --outDir "$RUNNER_TEMP/docs"
+          node scripts/check-links.mjs /probe-web/ "$RUNNER_TEMP/docs" site
+
       - name: Browser tests (fake probe, no hardware)
         run: |
           npx playwright install --with-deps chromium

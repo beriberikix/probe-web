@@ -4,7 +4,7 @@ layout: home
 hero:
   name: probe-web
   text: Flash and debug embedded targets from a browser tab
-  tagline: probe-rs compiled to WebAssembly, talking to your debug probe over WebUSB. No install, no server — or the same API against a native probe-rs serve.
+  tagline: probe-rs compiled to WebAssembly, talking to your debug probe over WebUSB. No install, no server. Or use the same API against a native probe-rs serve.
   actions:
     - theme: brand
       text: Get started

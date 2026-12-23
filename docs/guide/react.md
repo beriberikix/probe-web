@@ -1,11 +1,11 @@
 # Using with React
 
-The elements are custom elements, so React can render them — but two things need care: the
+The elements are custom elements, so React can render them, but two things need care: the
 properties are JavaScript objects rather than strings, and the events are `CustomEvent`s that
 React does not wire up for you. This page covers both, plus the build settings.
 
 Everything here is taken from [`examples/react-flash`](https://github.com/beriberikix/probe-web/tree/main/examples/react-flash),
-which is built in CI, so the snippets stay honest.
+which CI builds.
 
 ```sh
 npm install @probe-web/client @probe-web/devices @probe-web/ui @lit/react
@@ -24,6 +24,7 @@ import * as React from 'react';
 import { createComponent, type EventName } from '@lit/react';
 import { ProbeDevicePicker } from '@probe-web/ui/device-picker';
 import { ProbeFlashPanel } from '@probe-web/ui/flash-panel';
+import { ProbeRttTerminal } from '@probe-web/ui/rtt-terminal';
 import type { Wire } from '@probe-web/client';
 
 export const DevicePicker = createComponent({
@@ -43,12 +44,17 @@ export const FlashPanel = createComponent({
     onFlashDone: 'flash-done' as EventName<CustomEvent<{ bootInfo: Wire.BootInfo; ms: number }>>,
   },
 });
+
+export const RttTerminal = createComponent({
+  tagName: 'probe-rtt-terminal',
+  elementClass: ProbeRttTerminal,
+  react: React,
+});
 ```
 
-Importing the element module is what **registers** the custom element, and it also gives
-`createComponent` the class, which is where the property types come from. Casting the event
-name to `EventName<CustomEvent<T>>` is what gives the handler a typed `detail` — without it
-the prop is typed as a plain `Event`.
+Importing the element module registers the custom element and gives `createComponent` its
+property types. Cast the event name to `EventName<CustomEvent<T>>` to give the handler a typed
+`detail`; without the cast, the prop is typed as a plain `Event`.
 
 Then it is ordinary React:
 
@@ -111,12 +117,12 @@ would set the string `[object Object]`. Set the property through a ref instead:
 useEffect(() => { if (ref.current) ref.current.session = session; }, [session]);
 ```
 
-This is the case `createComponent` exists to remove, which is why the example uses it.
+`createComponent` does this for you, so the example uses it.
 
 ## Theming
 
 Import the theme once, at your entry point, and toggle dark mode with the `dark` class on
-`<html>` — see [Styling](./components#styling) for the tokens:
+`<html>`. See [Styling](./components#styling) for the tokens:
 
 ```ts
 import '@probe-web/ui/theme.css';

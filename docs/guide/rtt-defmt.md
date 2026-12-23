@@ -1,6 +1,6 @@
 # RTT and defmt
 
-[RTT](https://wiki.segger.com/RTT) moves data between the target and the host through
+[RTT](https://kb.segger.com/RTT) moves data between the target and the host through
 ring buffers in the target's RAM, read by the probe while the firmware runs.
 [defmt](https://defmt.ferrous-systems.com/) is a compact logging format on top of it.
 probe-web decodes defmt in the browser, from the firmware's ELF.

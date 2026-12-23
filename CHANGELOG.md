@@ -36,58 +36,46 @@ string for a name that is not an icon, instead of putting the name into the mark
 
 ## 0.6.0 - 2026-09-20
 
-Smaller, and no longer particular about your bundler.
-
-`@probe-web/ui` ships compiled JavaScript now, so the decorator configuration consumers used
-to need is gone — along with a silent failure on Vite 8, where the build succeeded and the
-page then died with `SyntaxError: Invalid or unexpected token`. The elements also no longer
-drag the SDK's wasm into a build: importing one used to put 10.9 MB of wasm in the output and
-now puts none there.
-
-If you install anything from this scope, take this version: everything a consumer needs is
-now one line of Vite configuration, and only because of the client's worker URL.
-
-```ts
-optimizeDeps: { exclude: ['@probe-web/client'] }
-```
+`@probe-web/ui` now ships compiled JavaScript, which works on Vite 8 and needs no decorator
+configuration, and importing an element no longer adds 10.9 MB of wasm to a build. This version
+is recommended for everyone using the packages.
 
 ### Added
 
-`prefetchWasm()` in `@probe-web/client`. Nothing requests the WebUSB worker's module — about
-2.8 MB over the wire — until `Client.connect` runs, so the whole download used to land inside
+`prefetchWasm()` in `@probe-web/client`. Nothing requests the WebUSB worker's module, about
+2.8 MB over the wire, until `Client.connect` runs, so the whole download used to land inside
 the wait after the user clicked connect. `prefetchWasm()` issues a `rel=prefetch` hint
 instead: the browser fetches at idle priority into its HTTP cache, and nothing is
 instantiated or held in memory. Compiling costs about 30 ms whether the bytes came from the
-network or the cache, so it is the download that is worth moving, not the compile.
+network or the cache.
 
-It is deliberately not called on import. The flasher, the inspector and the workbench call it
+It is not called on import. The flasher, the inspector and the workbench call it
 when a probe is likely to be used: when the pointer reaches the connect button, and when
 `grantedDevices()` shows this origin has been granted a probe before.
 
-The hosted site installs a service worker. Every asset is content-hashed and therefore
-immutable, but GitHub Pages caps `Cache-Control` at ten minutes and offers no way to
+The hosted site installs a service worker. Scripts, styles and wasm are content-hashed and
+therefore immutable, but GitHub Pages caps `Cache-Control` at ten minutes and offers no way to
 configure headers, so past that window each asset costs a revalidation round trip before
 anything can start. Hashed assets are now served cache-first from the Cache API, and
 documents network-first so a deploy is always picked up.
 
-The more useful half is that the apps keep working with no network once warm, including the
-9.8 MB probe-rs worker. Nothing is precached, so a first visit is exactly as fast as before.
+The apps also keep working with no network once their files are cached, including the 9.8 MB
+probe-rs worker. Nothing is precached, so a first visit is as fast as before.
 
 No package changed: this is the deployed apps only.
 
 `scripts/check-consumer.mjs` packs the tarballs, installs them into a throwaway app with the
 minimum configuration a consumer should need, builds it, and loads the result in a browser.
-CI runs it on every pull request against the *latest* Vite — this repository builds on
-Vite 6, so nothing in it would otherwise notice a newer Vite breaking the packages. A build
-that succeeds proves nothing on its own, which is exactly how the Vite 8 failure under
-**Changed** went unnoticed.
+CI runs it on every pull request against the latest Vite, because this repository builds on
+Vite 6 and would not otherwise notice a newer Vite breaking the packages. The browser step is
+there because the Vite 8 failure under "Changed" built cleanly and only failed at runtime.
 
 ### Changed
 
-**`@probe-web/ui` no longer pulls in any wasm.** `<probe-rtt-terminal>` imported `elfHasRtt`
+`@probe-web/ui` no longer pulls in any wasm. `<probe-rtt-terminal>` imported `elfHasRtt`
 from `@probe-web/client`, and that single value import was enough for a bundler to emit the
-client's wasm module *and* the probe-rs worker reachable beside it. A consumer who imported
-only `@probe-web/ui/rtt-terminal` got **10.9 MB of wasm** in their build output:
+client's wasm module and the probe-rs worker reachable beside it. A consumer who imported
+only `@probe-web/ui/rtt-terminal` got 10.9 MB of wasm in their build output:
 
 ```
 before                                    after
@@ -99,31 +87,28 @@ before                                    after
 
 The symbol lookup is now plain JavaScript in the new `@probe-web/client/elf` subpath, which
 imports nothing from the SDK. `elfSymbol` and `elfHasRtt` on the main entry are re-exports of
-it, so they no longer require `ensureWasm()` to have been called first — the "call after
-`ensureWasm()`" caveat is gone from both.
+it, so they no longer require `ensureWasm()` to have been called first.
 
 Importing the whole `@probe-web/ui` barrel now costs no wasm either, apart from the CMSIS
 pack module behind `<probe-target-picker>`, which was already loaded only when a pack is
 picked.
 
-
-**`@probe-web/ui` now ships compiled JavaScript** (`dist/`) instead of TypeScript source.
+`@probe-web/ui` now ships compiled JavaScript (`dist/`) instead of TypeScript source.
 Its components use TypeScript's decorators, and nothing about an npm package can tell a
 consumer's toolchain to enable them. Shipping the package's own `tsconfig.json` covered a
-Vite dev server but not a production build, and **Vite 8 ignores that configuration
-entirely**: it built without complaint and emitted untransformed decorator syntax, so the
+Vite dev server but not a production build, and Vite 8 ignores that configuration
+entirely: it built without complaint and emitted untransformed decorator syntax, so the
 element never registered and the page died with `SyntaxError: Invalid or unexpected token`.
 
-For consumers this removes configuration rather than adding it. Where a Vite app previously
-needed `esbuild.tsconfigRaw` *and* `optimizeDeps.esbuildOptions.tsconfigRaw`, plus
-`experimentalDecorators` and `useDefineForClassFields` in its `tsconfig.json`, the whole
+Where a Vite app previously needed `esbuild.tsconfigRaw` and
+`optimizeDeps.esbuildOptions.tsconfigRaw`, plus `experimentalDecorators` and `useDefineForClassFields` in its `tsconfig.json`, the whole
 requirement is now:
 
 ```ts
 optimizeDeps: { exclude: ['@probe-web/client'] }
 ```
 
-which is there only because the client addresses its Worker and wasm with
+The client needs it because it addresses its Worker and wasm with
 `new URL(..., import.meta.url)`. `@probe-web/ui` works on Vite 6, 7 and 8, and on any other
 bundler that reads `exports`.
 
@@ -132,14 +117,14 @@ affected.
 
 `@probe-web/ui` also no longer uses Vite's `?inline` query to read xterm's stylesheet, which
 only Vite understands. The stylesheet is generated into the package by
-`scripts/gen-xterm-css.mjs`, so the package no longer requires a Vite-shaped bundler at all.
+`scripts/gen-xterm-css.mjs`, so the package no longer requires Vite.
 
 ### Performance
 
 Monaco Editor is no longer part of the workbench's or the Monaco IDE example's first load.
-It is fetched the first time there is a source file to show — for the workbench, the first
-stop in code with debug info. The workbench went from **1231 kB to 238 kB** gzipped and the
-Monaco IDE example from **769 kB to 80 kB**. Nothing about either app's behaviour changed;
+It is fetched the first time there is a source file to show. For the workbench, that is the
+first stop in code with debug info. The workbench went from 1231 kB to 238 kB gzipped and the
+Monaco IDE example from 769 kB to 80 kB. Nothing about either app's behaviour changed;
 the source panel's element still exists from the moment the dock mounts it, and breakpoint
 marks or a PC line that arrive before the editor does are replayed onto it.
 
@@ -151,8 +136,8 @@ its stylesheet, which is adopted into the element's shadow root rather than bake
 `static styles`. Output that arrives while xterm is still downloading is buffered and
 replayed, so a monitor loop or a serial port that starts producing immediately loses nothing.
 
-The flasher's first load went from **136 kB to 65 kB** gzipped and the React example's from
-**176 kB to 106 kB**. In a consumer that installs the tarball and imports
+The flasher's first load went from 136 kB to 65 kB gzipped and the React example's from
+176 kB to 106 kB. In a consumer that installs the tarball and imports
 `@probe-web/ui/serial-monitor`, the entry chunk is 13.7 kB and xterm is a separate 71.7 kB
 chunk that is only fetched when the element renders.
 

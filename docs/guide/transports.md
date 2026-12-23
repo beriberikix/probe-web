@@ -42,11 +42,10 @@ if ((await grantedDevices()).length) prefetchWasm();
 connectButton.addEventListener('pointerenter', () => prefetchWasm());
 ```
 
-It is a hint, not a load: the browser fetches at idle priority into its HTTP cache, and
-nothing is instantiated or held in memory. Compiling the module costs about 30 ms whether the
-bytes came from the network or the cache, so what is worth avoiding is the download, not the
-compile. Call it when a probe is likely to be used rather than on page load — most visitors
-to a page are reading it, and a 2.8 MB maybe is a poor way to spend their bandwidth.
+The browser fetches the module at idle priority into its HTTP cache, and nothing is
+instantiated or held in memory. Compiling it still takes about 30 ms after you connect. Call
+`prefetchWasm()` when a probe is likely to be used, not on page load: most visitors only read
+the page, and the download is 2.8 MB.
 
 Things to know:
 

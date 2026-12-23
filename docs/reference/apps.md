@@ -1,6 +1,6 @@
 # Hosted apps
 
-The site hosts four apps and an example, all built from this repository with the SDK and
+The site hosts three apps and three examples, all built from this repository with the SDK and
 the components. They share one origin, so a probe granted to one is available to all.
 
 | App | What it does | Source |
@@ -27,24 +27,23 @@ the sources ship with the site.
 The firmware sources are in `hardware-tests/firmware`, and `scripts/build-firmware.sh`
 builds them.
 
-## Offline, and caching
+## Offline use and caching
 
-The hosted site installs a service worker at its root. Every asset it serves is
-content-hashed and therefore immutable, but GitHub Pages caps `Cache-Control` at ten
-minutes and offers no way to configure headers, so past that window each asset costs a
-revalidation round trip before anything can start. The worker answers those from the Cache
-API instead.
+The apps keep working without a network once their files are cached. A service worker caches
+pages, scripts, styles and wasm as they are requested, and nothing is fetched ahead of time, so
+use an app online before you rely on it offline. The 9.8 MB probe-rs worker is cached when it is
+first loaded, usually by connecting a probe over WebUSB. Demo firmware is not cached.
 
-The more useful consequence is that the apps keep working with no network once they are
-warm, including the 9.8 MB probe-rs worker — the browser holds it as decompressed bytes, so
-expect the site to occupy on the order of tens of megabytes of origin storage after a
-session that has connected a probe. Clearing site data removes it.
+The browser stores these files decompressed. Expect the site to use tens of megabytes of
+storage after a session that has connected a probe. Clearing site data removes it.
 
-Nothing is precached: the worker fills as pages ask for things, so the first visit is
-exactly as fast as it was before. Documents are fetched network-first, so a new deploy is
-always picked up; only the hashed assets are served cache-first. It is registered by the
-flasher, the inspector and the workbench, and its scope covers the whole site — the
-examples do not register it, but they benefit once one of the apps has.
+Pages are fetched from the network first, so you always get a new deploy when you are online.
+Scripts, styles and wasm have content-hashed names and are served from the cache. Without the
+service worker, the browser would have to revalidate each one after ten minutes, the longest
+that GitHub Pages lets it cache a file.
+
+The flasher, the inspector and the workbench register the service worker, and it covers the
+whole site. The examples do not register it, but they benefit once one of the apps has.
 
 ## URL parameters
 

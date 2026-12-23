@@ -47,4 +47,5 @@ rm -rf "$out/.docs"
 
 # Pages serves this as-is; without it Jekyll drops files and directories beginning with _.
 touch "$out/.nojekyll"
+node scripts/check-links.mjs "$base" "$out"
 echo "site built in $out (base $base)"
