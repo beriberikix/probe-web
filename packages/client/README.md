@@ -97,7 +97,7 @@ More: [Debugging](https://beriberikix.github.io/probe-web/guide/debugging).
 | --- | --- |
 | `@probe-web/client` | `Client`, `Session`, `Core`, `Debugger`, `openSession`, source providers, config import. |
 | `@probe-web/client/wire` | The probe-rs RPC types (`Wire.*`), generated from probe-rs's schema by `tools/wire-gen`. Values cross the wasm boundary as described at the top of `src/wire.ts`: externally tagged enums, `bigint` for 64-bit integers, `null` for `None`. |
-| `@probe-web/client/targets` | Reading CMSIS packs and `.FLM` flash algorithms into target YAML for `client.loadChipFamily`. It has its own wasm module, so import it dynamically. |
+| `@probe-web/client/targets` | Reading CMSIS packs and `.FLM` flash algorithms into target YAML for `client.loadChipFamily`, from a file or from Arm's online pack index. It has its own wasm module, so import it dynamically. |
 | `@probe-web/client/testing` | `FakeDebugger`, a scripted `Debugger` for UI and adapter tests. |
 | `@probe-web/client/testing/worker` | `createFakeLocalWorker()`, a worker with a fake probe and a mocked core, for driving the WebUSB transport without hardware. It pulls in a second wasm module, so keep it out of production bundles. |
 

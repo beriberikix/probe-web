@@ -19,6 +19,8 @@ pub enum Fault {
     NoPdsc,
     /// The `.pdsc` is there but did not parse.
     BadPdsc,
+    /// The `.pdsc` does not describe the chip that was asked for.
+    NoChip,
     /// The `.FLM` is not a readable ELF.
     BadElf,
     /// A readable ELF with no `FlashDevice` symbol, so not a CMSIS flash algorithm.
@@ -32,6 +34,7 @@ impl Fault {
             Fault::BadArchive => "bad-archive",
             Fault::NoPdsc => "no-pdsc",
             Fault::BadPdsc => "bad-pdsc",
+            Fault::NoChip => "no-chip",
             Fault::BadElf => "bad-elf",
             Fault::NoFlashDevice => "no-flash-device",
         }
@@ -56,6 +59,9 @@ impl fmt::Display for Fault {
             }
             Fault::NoPdsc => "this archive has no .pdsc description, so it is not a CMSIS pack",
             Fault::BadPdsc => "the pack's .pdsc description did not parse",
+            Fault::NoChip => {
+                "the pack does not describe this chip, or not in a form this importer understands"
+            }
             Fault::BadElf => "this file is not a readable ELF, so it is not a .FLM flash algorithm",
             Fault::NoFlashDevice => {
                 "this ELF has no 'FlashDevice' symbol, so it is not a CMSIS flash algorithm"

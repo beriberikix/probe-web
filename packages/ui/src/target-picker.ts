@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { Client, Wire } from '@probe-web/client';
+import type { Board, BoardDevice } from '@probe-web/client/targets';
 import { baseStyles } from './base-style.ts';
 import { icon } from './icons.ts';
 
@@ -22,11 +23,14 @@ interface PendingFamily {
  * carries are announced with a `svds-found` event, so a page that has a Peripherals view
  * can offer them without a second download.
  *
+ * "find a board" looks chips up in Arm's online board index instead, and downloads just the
+ * chosen chip's description and flash algorithms. Nothing is requested until it is clicked.
+ *
  * @fires chip-selected - The user picked a chip from the search results. `detail` is the
  *   chip name (a string), as `client.attach({ chip })` takes it.
  * @fires family-imported - Chip families were loaded into the registry. `detail` is a
  *   label for what was imported: the file name, or `Family (file.pack)` for one family
- *   from a pack.
+ *   from a pack, or `Family (Chip)` for one found by board.
  * @fires svds-found - A picked `.pack` contains SVD files. `detail` is an array of
  *   `{ name, xml }` from `packSvds()`.
  */
@@ -41,6 +45,9 @@ export class ProbeTargetPicker extends LitElement {
     .meta { font-size: 12px; color: var(--_text-2); gap: 4px 10px; }
     .import { position: relative; cursor: pointer; color: var(--_brand-1); font-weight: 500; }
     .import:hover { text-decoration: underline; text-underline-offset: 2px; }
+    .find { padding: 0; border: 0; background: none; font: inherit; color: var(--_brand-1); font-weight: 500; cursor: pointer; }
+    .find:hover { background: none; text-decoration: underline; text-underline-offset: 2px; }
+    .find:disabled { color: var(--_text-3); cursor: default; text-decoration: none; }
     .import input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
     .import:has(input:disabled) { color: var(--_text-3); cursor: default; text-decoration: none; }
     ul {
@@ -73,6 +80,12 @@ export class ProbeTargetPicker extends LitElement {
   @state() private pending: PendingFamily[] = [];
   @state() private pendingFrom = '';
   @state() private svdCount = 0;
+  /** Arm's board index, once the user has asked for it. */
+  @state() private boards: Board[] | null = null;
+  /** Boards the attached probes identify themselves as. */
+  @state() private detected: Board[] = [];
+  /** A download is running. */
+  @state() private busy = false;
 
   updated(changed: Map<string, unknown>) {
     if (changed.has('client')) void this.refresh();
@@ -194,8 +207,71 @@ export class ProbeTargetPicker extends LitElement {
     }
   }
 
+  /** Fetch the board index, and see whether an attached probe names its board. */
+  private async findBoards() {
+    const client = this.client;
+    if (!client || this.busy) return;
+    this.busy = true;
+    this.error = null;
+    this.status = 'fetching the board index…';
+    try {
+      const { boardsForProbe, fetchBoards } = await import('@probe-web/client/targets');
+      const [boards, probes] = await Promise.all([this.boards ?? fetchBoards(), client.listProbes()]);
+      this.boards = boards;
+      this.detected = [...new Set(probes.flatMap((p) => boardsForProbe(boards, p)))].filter((b) => b.devices.length);
+      this.status = this.detected.length ? 'found a board by its probe' : `${boards.length} boards — search by board or chip name`;
+    } catch (err) {
+      this.status = null;
+      this.error = `board lookup failed: ${(err as Error).message ?? err}`;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** One row per chip on each matching board; with no query, the boards that were detected. */
+  private get boardRows(): { board: Board; device: BoardDevice }[] {
+    const q = this.query.trim().toLowerCase();
+    const has = (s: string) => s.toLowerCase().includes(q);
+    const boards = q ? this.boards ?? [] : this.detected;
+    return boards
+      .flatMap((board) => board.devices.filter((d) => !q || has(board.name) || has(d.name)).map((device) => ({ board, device })))
+      .slice(0, 100);
+  }
+
+  /** Select a board's chip, first downloading its description if the registry lacks it. */
+  private async selectDevice(device: BoardDevice) {
+    const client = this.client;
+    if (!client || this.busy) return;
+    this.busy = true;
+    this.error = null;
+    this.status = null;
+    try {
+      // probe-rs's own description is preferred: it is tuned by hand, and it needs no download.
+      const known = await client.chipInfo(device.name).then(() => true, () => false);
+      if (!known) {
+        const { vendor, name, version } = device.pack;
+        this.status = `downloading ${device.name} from ${vendor}.${name} ${version}…`;
+        const { fetchChip } = await import('@probe-web/client/targets');
+        const family = await fetchChip(device.pack, device.name);
+        if (this.client !== client) {
+          this.status = null;
+          return;
+        }
+        await this.loadFamily(family.yaml, family.name);
+        if (!family.algorithms) this.status += ' — the pack has no usable flash algorithm for it, so it cannot be flashed';
+      }
+      await this.select(device.name);
+    } catch (err) {
+      this.status = null;
+      this.error = `import failed: ${(err as Error).message ?? err}`;
+    } finally {
+      this.busy = false;
+    }
+  }
+
   render() {
     const m = this.results;
+    const boardRows = this.boardRows;
     return html`
       <div class="row">
         <span class="search">${icon('search', 14)}<input type="text" placeholder="search chips (e.g. nRF52, MCXA153)" .value=${this.query} @input=${(e: Event) => (this.query = (e.target as HTMLInputElement).value)}></span>
@@ -205,6 +281,8 @@ export class ProbeTargetPicker extends LitElement {
         <span aria-hidden="true">·</span>
         <label class="import" title="Add chips from a target YAML, a CMSIS .pack or an .FLM">import <input type="file" accept=".yaml,.yml,.pack,.flm,.FLM" @change=${this.importFile} ?disabled=${!this.client}></label>
         <span>target YAML, CMSIS .pack or .FLM</span>
+        <span aria-hidden="true">·</span>
+        <button class="find" title="Look boards up in Arm's online index (keil.arm.com)" @click=${this.findBoards} ?disabled=${!this.client || this.busy}>find a board</button>
       </div>
       ${this.status ? html`<div class="ok">${this.status}</div>` : nothing}
       ${this.error ? html`<div class="err">${this.error}</div>` : nothing}
@@ -220,6 +298,11 @@ export class ProbeTargetPicker extends LitElement {
           </li>`)}
         </ul>` : nothing}
       ${this.query ? html`<ul>${m.map((r) => html`<li class=${r.chip === this.value ? 'selected' : ''} @click=${() => this.select(r.chip)}><span>${r.chip}</span><span class="fam">${r.family}</span></li>`)}${m.length === 0 ? html`<li class="muted">no match</li>` : nothing}</ul>` : nothing}
+      ${boardRows.length ? html`
+        <div class="muted info">Boards</div>
+        <ul id="boards">${boardRows.map(({ board, device }) => html`
+          <li title=${board.description} @click=${() => this.selectDevice(device)}><span>${board.name}</span><span class="fam">${device.name}</span></li>`)}
+        </ul>` : nothing}
       ${this.info ? html`
         <div class="muted info">${this.value}: ${this.info.cores.map((c) => `${c.name} (${c.core_type})`).join(', ')}</div>
         <table><tr><th>region</th><th>kind</th><th>range</th></tr>
