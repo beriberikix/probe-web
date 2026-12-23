@@ -30,8 +30,13 @@ function siblingApps(): Plugin {
 
 export default defineConfig({
   plugins: [siblingApps()],
-  // Vite cannot pre-bundle the wasm-bindgen glue in a linked workspace package.
-  optimizeDeps: { exclude: ['@probe-web/client', '@probe-web/ui', '@probe-web/devices', '@probe-web/artifacts', '@probe-web/dap'] },
+  // Vite cannot pre-bundle the wasm-bindgen glue in a linked workspace package, hence `exclude`.
+  optimizeDeps: {
+    exclude: ['@probe-web/client', '@probe-web/ui', '@probe-web/devices', '@probe-web/artifacts', '@probe-web/dap'],
+    // Vite looks for dependencies in this app's own index.html. The sibling apps' would be
+    // found on first use instead, and each find reloads whatever page is open.
+    entries: ['index.html', ...['../inspect', '../workbench', '../../examples/monaco-ide', '../../examples/minimal-flash'].map((app) => `${app}/src/main.ts`)],
+  },
   server: { fs: { allow: ['../..'] } },
   worker: { format: 'es' },
   build: { target: 'esnext' },
