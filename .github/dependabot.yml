@@ -1,0 +1,45 @@
+# Weekly version updates. Security updates are switched on in the repository's settings and do
+# not wait for this schedule or the cooldown.
+version: 2
+updates:
+  # Every workspace shares the root lockfile.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      cargo-minor:
+        update-types: [minor, patch]
+    # Moved by hand. `update-types` keeps these rules to version updates, so security updates
+    # still come through.
+    ignore:
+      # Our forks: a new revision can change the wire types, which have to be regenerated.
+      - dependency-name: "probe-rs*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "cmsis-pack"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      # Has to match the wasm-bindgen-cli version the workflows install.
+      - dependency-name: "wasm-bindgen"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
