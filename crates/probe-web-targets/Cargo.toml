@@ -28,7 +28,7 @@ goblin = { version = "0.9", default-features = false, features = [
     "archive",
     "std",
 ] }
-scroll = "0.12"
+scroll = "0.13"
 # CMSIS .pdsc parsing. Our fork makes the downloading half optional: upstream declares
 # reqwest and tokio unconditionally and so does not build for wasm32 at all. See the
 # [patch.crates-io] note in the workspace manifest.
