@@ -42,7 +42,7 @@ const problems = new Map();
 let links = 0;
 for (const page of pages) {
   const url = new URL(base + page.split(sep).join('/').replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, ''), 'http://site');
-  const html = readFileSync(join(dirs[0], page), 'utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+  const html = readFileSync(join(dirs[0], page), 'utf8');
   for (const [, raw] of html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)) {
     const target = new URL(decode(raw), url);
     if (target.origin !== url.origin) continue;
