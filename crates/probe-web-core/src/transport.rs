@@ -51,7 +51,10 @@ pub async fn connect_web_socket(
         .map_err(|e| error("transport", format!("{e:?}")))?;
     ws.set_binary_type(BinaryType::Arraybuffer);
 
+    // Dropped when the socket closes, so that every pending and later RPC call fails instead of
+    // hanging.
     let (in_tx, mut in_rx) = mpsc::unbounded_channel::<Vec<u8>>();
+    let in_tx = Rc::new(RefCell::new(Some(in_tx)));
     let deframer = Rc::new(RefCell::new(Deframer::default()));
     let (open_tx, open_rx) = futures::channel::oneshot::channel::<Result<(), String>>();
     let open_tx = Rc::new(RefCell::new(Some(open_tx)));
@@ -65,7 +68,9 @@ pub async fn connect_web_socket(
                 let mut d = deframer.borrow_mut();
                 d.push(&bytes);
                 while let Some(msg) = d.next_message() {
-                    let _ = in_tx.send(msg);
+                    if let Some(tx) = in_tx.borrow().as_ref() {
+                        let _ = tx.send(msg);
+                    }
                 }
             }
         }
@@ -86,6 +91,7 @@ pub async fn connect_web_socket(
 
     let onclose = Closure::<dyn FnMut(CloseEvent)>::new({
         let open_tx = open_tx.clone();
+        let in_tx = in_tx.clone();
         move |ev: CloseEvent| {
             log(&format!(
                 "websocket closed: code={} reason={:?}",
@@ -95,6 +101,7 @@ pub async fn connect_web_socket(
             if let Some(tx) = open_tx.borrow_mut().take() {
                 let _ = tx.send(Err(format!("connection closed (code {})", ev.code())));
             }
+            in_tx.borrow_mut().take();
         }
     });
     ws.set_onclose(Some(onclose.as_ref().unchecked_ref()));
