@@ -15,7 +15,7 @@ import { cssVar, onSchemeChange } from './color-scheme.ts';
  * in with {@link ProbeRttPlot.push}.
  *
  * Drawn on a canvas rather than with a charting library: a rolling line plot is about a
- * hundred lines, and the alternative is a dependency and its licence for every visitor who
+ * hundred lines, and the alternative is a dependency and its license for every visitor who
  * loads the page. `<probe-memory-view>` makes the same call about hex rendering.
  *
  * @fires channel-changed - The user picked a different channel. `detail` is the channel

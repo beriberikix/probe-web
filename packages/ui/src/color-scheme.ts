@@ -1,8 +1,8 @@
-/** The two colour schemes the probe-web theme defines. */
+/** The two color schemes the probe-web theme defines. */
 export type ColorScheme = 'light' | 'dark';
 
 /**
- * The page's current colour scheme. probe-web follows VitePress's convention: the page is
+ * The page's current color scheme. probe-web follows VitePress's convention: the page is
  * dark when `<html>` has the `dark` class (see `@probe-web/ui/theme.css`).
  */
 export function currentScheme(): ColorScheme {

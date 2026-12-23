@@ -35,7 +35,7 @@ const HIGHLIGHT_COLORS = ['rgba(234, 179, 8, 0.3)', 'rgba(59, 130, 246, 0.28)', 
  * Lock view ({@link ProbeMemoryView.locked}) freezes the shown bytes and address:
  * stops, refreshes and {@link ProbeMemoryView.goTo} from other panels leave it alone
  * until it is unlocked. Variable highlights ({@link ProbeMemoryView.highlights}, or
- * type a variable name into "watch") colour the bytes of each watched variable,
+ * type a variable name into "watch") color the bytes of each watched variable,
  * sized from its type.
  *
  * Fires no events.
@@ -87,7 +87,7 @@ export class ProbeMemoryView extends DebuggerElement {
   @property() refreshMode: MemoryRefreshMode = 'on-stop';
   /** Freeze the view: ignore stops, refreshes and `goTo` until unlocked. */
   @property({ type: Boolean, reflect: true }) locked = false;
-  /** Ranges to colour, later entries winning where they overlap. {@link ProbeMemoryView.watch} adds to it. */
+  /** Ranges to color, later entries winning where they overlap. {@link ProbeMemoryView.watch} adds to it. */
   @property({ attribute: false }) highlights: MemoryHighlight[] = [];
   /** Pointer size for sizing reference types in highlights. */
   @property({ type: Number, attribute: 'pointer-bytes' }) pointerBytes = 4;

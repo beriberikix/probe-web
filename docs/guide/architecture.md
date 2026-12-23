@@ -61,7 +61,7 @@ result.
 ## The worker
 
 The worker hosts probe-rs's async core. In the browser it cannot block: every USB transfer
-is awaited, and timing uses browser timers, not threads. That shapes a few behaviours:
+is awaited, and timing uses browser timers, not threads. That shapes a few behaviors:
 
 - **Crashes are contained.** A panic inside the worker posts a `fatal:` message before the
   worker dies. The transport then rejects every pending and later call with
