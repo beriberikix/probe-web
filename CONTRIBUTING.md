@@ -26,13 +26,13 @@ Re-run `build-wasm.sh` after changing anything under `crates/`.
 `@probe-web/ui` is the one package that ships compiled JavaScript rather than source: its
 components use decorators, and nothing about an npm package can tell a consumer's toolchain
 to enable them. The apps and examples resolve it through its `dist/` exactly as an installed
-copy would, so **it has to be built before they will run**. While working on a component,
+copy would, so it has to be built before they will run. While working on a component,
 keep `npx tsc -p packages/ui/tsconfig.build.json --watch` going in another terminal.
 
 ## Layout
 
-- `packages/*`: the TypeScript packages. They ship source, not a build, and every
-  package's `exports` point at `src/`.
+- `packages/*`: the TypeScript packages. `packages/ui` ships compiled JavaScript from `dist/`.
+  The other five ship source, and their `exports` point at `src/`.
 - `crates/*`: the Rust crates compiled to wasm. `probe-web-core` is the client,
   `probe-web-local` is the worker, and `probe-web-targets` handles pack import.
 - `apps/*`, `examples/*`: the hosted apps and examples. `apps/flash`'s dev server serves
@@ -116,7 +116,7 @@ Pushing a `v*` tag is the release. `.github/workflows/release.yml` builds the wa
 checks against it, publishes the six packages to npm with provenance, and opens the GitHub
 release from that version's CHANGELOG section.
 
-There is **no npm token**. Each package names this repository and this workflow file as its
+There is no npm token. Each package names this repository and this workflow file as its
 [trusted publisher](https://docs.npmjs.com/trusted-publishers), and the job authenticates
 with a short-lived OIDC token it mints per run. That also attests every package to the
 commit and run that built it, which a publish from a laptop cannot do.
@@ -136,13 +136,13 @@ Adding a package to the scope means giving it a trusted publisher too (npmjs.com
 package → Settings → Trusted Publisher), and a brand-new package has to be published once
 by hand first, since the setting lives on a package that already exists.
 
-The six `packages/*` share one version. The Rust crates are `publish = false` — they depend
+The six `packages/*` share one version. The Rust crates are `publish = false`, because they depend
 on git branches of a probe-rs fork, so they cannot go to crates.io.
 
 To cut one, bump `version` in the six `packages/*/package.json` and the root
 `package.json`, and the `@probe-web/*` ranges in `packages/ui` and `packages/dap` to match
 (`^<version>`). Run `npm install` so the lockfile follows. Move the CHANGELOG's top section
-under a `## <version> - <date>` heading — the workflow reads it, and it fails if there is no
+under a `## <version> - <date>` heading. The workflow reads it, and it fails if there is no
 section for the tag, or if the tag and the manifests disagree. Then:
 
 ```sh
@@ -155,9 +155,9 @@ git tag -a v<version> -m "probe-web <version>" && git push origin v<version>
 
 Only repository admins can create, move or delete `v*` tags.
 
-The packages ship TypeScript source, so before tagging it is worth installing the tarballs
-somewhere that is not this workspace — a linked package hides missing dependencies, an
-untransformed decorator and anything else that only bites a real consumer:
+Before tagging, install the tarballs somewhere outside this workspace. Linked packages hide
+missing dependencies, untransformed decorators and other problems that only a real consumer
+sees:
 
 ```sh
 node scripts/check-consumer.mjs             # against the latest Vite
@@ -165,10 +165,10 @@ node scripts/check-consumer.mjs --vite 6    # or a specific one
 ```
 
 That packs the six tarballs, installs them into a throwaway app with the minimum
-configuration a consumer should need, builds it, and **loads the result in a browser** — a
-build that succeeds proves nothing on its own, which is how #7 went unnoticed. CI runs it on
-every pull request against the latest Vite, because this repository builds on Vite 6 and the
-failures worth catching come from versions ahead of it.
+configuration a consumer should need, and builds it. It loads the result in a browser because
+#7 built cleanly but failed at runtime. CI runs it on every pull request against the latest
+Vite, because this repository builds on Vite 6 and would not notice a newer version breaking
+the packages.
 
 To pack the tarballs without the rest:
 

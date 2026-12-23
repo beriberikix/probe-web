@@ -74,7 +74,7 @@ setting they need, and covers each part of the API.
 | [`crates/probe-web-local`](crates/probe-web-local) | probe-rs in a Worker: the server the WebUSB transport talks to. |
 | [`crates/probe-web-targets`](crates/probe-web-targets) | CMSIS-Pack and `.FLM` import: a vendor pack becomes probe-rs target YAML in the browser. |
 | [`apps/`](apps) | The flasher, the workbench (dockable debugger with Monaco) and the inspector (`probe-rs info` in a page). |
-| [`examples/`](examples) | A minimal flashing page, a Monaco IDE driven only through DAP, and Node scripts for hardware-in-the-loop CI. |
+| [`examples/`](examples) | A minimal flashing page, the same flow in React, a Monaco IDE driven only through DAP, and Node scripts for hardware-in-the-loop CI. |
 | [`hardware-tests/`](hardware-tests) | Test firmware and the checks run against real boards. |
 | [`tools/wire-gen`](tools/wire-gen) | Generates the TypeScript wire types from probe-rs's RPC schema. |
 | [`docs/`](docs) | The documentation site. |
@@ -107,7 +107,8 @@ npm run dev -w apps/flash     # http://127.0.0.1:5173
 ```
 
 The development server serves the flasher at `/`, the workbench at `/workbench/`, the
-inspector at `/inspect/`, and the examples at `/monaco-ide/` and `/minimal-flash/`.
+inspector at `/inspect/`, and the examples at `/monaco-ide/`, `/minimal-flash/` and
+`/react-flash/`.
 
 ```sh
 npm test                 # vitest: SDK, DAP adapter, helpers

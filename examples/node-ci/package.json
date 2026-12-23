@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Hardware-in-the-loop test from Node: flash, verify, monitor RTT/semihosting through probe-rs serve",
   "scripts": {
-    "test:hil": "node --experimental-transform-types run.ts"
+    "test:hil": "node run.ts"
   },
   "dependencies": {
     "@probe-web/client": "*",

@@ -2,7 +2,7 @@
  * Hardware-in-the-loop runner for CI, using the same SDK as the browser apps
  * over the WebSocket transport (Node 22+ has a global WebSocket).
  *
- *   node --experimental-transform-types run.ts --elf fw.elf --chip nRF9160_xxAA \
+ *   node run.ts --elf fw.elf --chip nRF9160_xxAA \
  *     [--url ws://127.0.0.1:3000] [--token probe-web] [--probe j-link] [--protocol Swd] \
  *     [--timeout 20] [--expect "text that must appear"]
  *

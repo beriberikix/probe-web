@@ -15,16 +15,15 @@ const session = await client.attach({ probe, chip: 'nRF9160_xxAA', protocol: 'Sw
 The packages ship TypeScript source, so a script that imports them needs a loader that
 compiles it. Node's own type stripping is not enough: it refuses files under `node_modules`
 (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`), which is where an installed
-`@probe-web/client` lives. Use [tsx](https://tsx.is):
+`@probe-web/client` lives. Use [tsx](https://tsx.hirok.io):
 
 ```sh
 npx tsx run.ts --elf firmware.elf --chip nRF9160_xxAA
 ```
 
-Inside a checkout of this repository `node run.ts` does work, because npm links the
-workspace packages and Node resolves the link back to `packages/client`, outside
-`node_modules`. That is why `examples/node-ci` runs with
-`node --experimental-transform-types`.
+Inside a checkout of this repository, plain `node run.ts` works on Node 22.18 or newer. npm
+links the workspace packages, and Node resolves the link back to `packages/client`, outside
+`node_modules`. The scripts in `examples/node-ci` run this way.
 
 In Node the client loads its wasm from disk. WebUSB is not available there.
 

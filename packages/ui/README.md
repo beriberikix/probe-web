@@ -46,9 +46,9 @@ picker.addEventListener('probe-selected', async (e) => {
 
 ## Bundling
 
-The package ships TypeScript source. Bundlers must compile it with
-`experimentalDecorators` (and `useDefineForClassFields: false`); a `tsconfig.json`
-ships in the package for Vite/esbuild.
+The package ships compiled JavaScript and type declarations, and works with any bundler that
+reads `exports`. With Vite, exclude `@probe-web/client` from dependency pre-bundling; see
+[Getting started](https://beriberikix.github.io/probe-web/guide/getting-started#use-the-sdk-in-your-own-page).
 
 ## Documentation
 

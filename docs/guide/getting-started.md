@@ -58,8 +58,8 @@ Your `tsconfig.json` needs to resolve the source the packages ship:
 }
 ```
 
-In Node, use [tsx](https://tsx.is) or another loader — Node's own type stripping refuses
-files under `node_modules`. See [Node and CI](./node-and-ci). To work against the packages
+In Node, use [tsx](https://tsx.hirok.io) or another loader, because Node's own type stripping
+refuses files under `node_modules`. See [Node and CI](./node-and-ci). To work against the packages
 themselves instead, use them from a clone (see [Building from source](#building-from-source)).
 
 ```ts
@@ -102,8 +102,8 @@ npm run dev -w apps/flash     # http://127.0.0.1:5173
 ```
 
 The development server serves the flasher at `/`, the workbench at `/workbench/`, the
-inspector at `/inspect/` and the examples at `/monaco-ide/` and `/minimal-flash/`. They
-share one origin, so a probe granted to one page is available to all of them.
+inspector at `/inspect/` and the examples at `/monaco-ide/`, `/minimal-flash/` and
+`/react-flash/`. They share one origin, so a probe granted to one page is available to all of them.
 
 The first `build-wasm.sh` compiles probe-rs from source and takes several minutes. Cargo
 fetches probe-rs from the forks described in [Architecture](./architecture#the-probe-rs-forks).
