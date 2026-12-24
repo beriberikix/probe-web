@@ -33,8 +33,8 @@ Flash times for a 4 KiB image with verify, as a rough guide:
 | Thingy:91 | 1.24 s | 1.28 s |
 | ESP32-S3 | 0.71 s | 1.69 s |
 
-WebUSB is no slower than native USB here. The worker skips a network hop, and USB transfer
-overhead in Chrome is small (about 15 % above native, measured per transfer).
+In these tests, WebUSB was no slower than `probe-rs serve`. The worker skips a network hop,
+and USB transfer overhead in Chrome is small (about 15 % above native, measured per transfer).
 
 ## Probes
 

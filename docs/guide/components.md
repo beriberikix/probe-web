@@ -140,13 +140,8 @@ The elements work in React, but object properties and custom events need a littl
 that reads `exports`.
 
 The elements are registered as a side effect of importing them, and `@probe-web/ui` is a
-barrel that imports all of them. Import the subpath you need instead, and you ship only
-that element:
-
-```ts
-import '@probe-web/ui/flash-panel';     // just this one
-import '@probe-web/ui';                 // all of them
-```
+barrel that imports all of them. Import the subpath you need instead, such as
+`@probe-web/ui/flash-panel`, and you ship only that element.
 
 xterm.js is loaded on demand, the first time `<probe-rtt-terminal>` or
 `<probe-serial-monitor>` renders, so a page that never shows a terminal never downloads it.

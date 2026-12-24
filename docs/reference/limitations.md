@@ -37,11 +37,7 @@ during development.
   named frames above them are correct.
 - **probe-rs forks.** The WebUSB transport and `probe-rs serve` build from forks of
   probe-rs until the async and wasm work is upstream. See [Architecture](../guide/architecture#the-probe-rs-forks).
-- **Five of the six packages ship TypeScript source**, not a compiled build, so a consuming
-  bundler compiles them along with your code. `@probe-web/ui` is the exception: it ships
-  compiled JavaScript, because its components use decorators and no npm package can tell a
-  consumer's toolchain to enable them. The one setting still required is no dependency
-  pre-bundling for `@probe-web/client`, whose Worker and wasm are addressed with
-  `new URL(..., import.meta.url)`. [Getting started](../guide/getting-started) has it. In
-  Node the source-shipping packages need `tsx` or another loader: Node's own type stripping
-  refuses files under `node_modules`.
+- **Five of the six packages ship TypeScript source**, not a compiled build. Your bundler has
+  to compile them, and Node needs `tsx` or another loader. `@probe-web/ui` ships compiled
+  JavaScript. See [Getting started](../guide/getting-started#use-the-sdk-in-your-own-page)
+  for the setup.
