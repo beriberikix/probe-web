@@ -5,18 +5,19 @@ import { SampleDecoder, type SampleFormat } from './samples.ts';
 import { baseStyles } from './base-style.ts';
 import { cssVar, onSchemeChange } from './color-scheme.ts';
 
+// Native tooling does this with `probe-rs trace` writing pairs to stdout for an external
+// `plot.py`; in a browser there is no reason to leave the page.
+//
+// Drawn on a canvas rather than with a charting library: a rolling line plot is about a
+// hundred lines, and the alternative is a dependency and its license for every visitor who
+// loads the page. `<probe-memory-view>` makes the same call about hex rendering.
+
 /**
  * `<probe-rtt-plot>`: plot the numbers coming out of a binary RTT channel.
  *
- * Native tooling does this with `probe-rs trace` writing pairs to stdout for an external
- * `plot.py`; in a browser there is no reason to leave the page. A firmware that writes
- * samples to a `BinaryLE` channel gets a live trace with no extra tooling. Samples are
+ * A firmware that writes samples to a `BinaryLE` channel gets a live trace. Samples are
  * decoded with a {@link SampleDecoder} from the `Debugger`'s `rtt-bytes` events, or fed
  * in with {@link ProbeRttPlot.push}.
- *
- * Drawn on a canvas rather than with a charting library: a rolling line plot is about a
- * hundred lines, and the alternative is a dependency and its license for every visitor who
- * loads the page. `<probe-memory-view>` makes the same call about hex rendering.
  *
  * @fires channel-changed - The user picked a different channel. `detail` is the channel
  *   number. A host has to act on it: a channel only yields bytes if it was configured as

@@ -20,7 +20,7 @@ hero:
 
 features:
   - title: Two transports, one API
-    details: probe-rs in a Web Worker over WebUSB (Chromium), or a native probe-rs serve over WebSocket (any browser, and Node). Your code does not change.
+    details: probe-rs in a Web Worker over WebUSB (Chromium), or a native probe-rs serve over WebSocket (any browser, and Node). Only the connection setup changes.
     link: /guide/transports
   - title: Flash, RTT, defmt, semihosting
     details: Flash ELF, bin, hex, UF2 and ESP-IDF images with progress and verify. Stream RTT with defmt decoded in the browser, and semihosting output.

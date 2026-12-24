@@ -27,8 +27,7 @@ npm install @probe-web/client @probe-web/ui @probe-web/devices
 ```
 
 `@probe-web/ui` ships compiled JavaScript. The other five ship TypeScript source, so your
-bundler compiles them along with your own code. With Vite, the whole configuration is one
-exclusion:
+bundler compiles them along with your own code. With Vite, add this to your configuration:
 
 ```ts
 // vite.config.ts

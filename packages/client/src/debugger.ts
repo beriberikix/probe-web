@@ -322,14 +322,14 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * changes) they are rejected with `kind: 'stale-reference'`.
  *
  * Events (all `CustomEvent`s; call {@link Debugger.start} to have them fire on their own):
- * - `stopped` — the core halted; `detail` is a {@link StoppedDetail}.
- * - `continued` — the core is running again.
- * - `state` — any change of {@link RunState}; `detail` is the new state.
- * - `locked-up` — the core locked up.
- * - `breakpoints` — the breakpoint list changed; `detail` is every {@link Breakpoint}.
- * - `output` — RTT or semihosting text; `detail` is a {@link DebugOutput}.
- * - `rtt-bytes` — data from a binary RTT channel; `detail` is an {@link RttBytes}.
- * - `error` — the status poller failed; `detail` is the error.
+ * - `stopped`: the core halted; `detail` is a {@link StoppedDetail}.
+ * - `continued`: the core is running again.
+ * - `state`: any change of {@link RunState}; `detail` is the new state.
+ * - `locked-up`: the core locked up.
+ * - `breakpoints`: the breakpoint list changed; `detail` is every {@link Breakpoint}.
+ * - `output`: RTT or semihosting text; `detail` is a {@link DebugOutput}.
+ * - `rtt-bytes`: data from a binary RTT channel; `detail` is an {@link RttBytes}.
+ * - `error`: the status poller failed; `detail` is the error.
  *
  * @example
  * ```ts

@@ -2,7 +2,7 @@
 
 The elements are custom elements, so React can render them, but two things need care: the
 properties are JavaScript objects rather than strings, and the events are `CustomEvent`s that
-React does not wire up for you. This page covers both, plus the build settings.
+React does not wire up for you.
 
 Everything here is taken from [`examples/react-flash`](https://github.com/beriberikix/probe-web/tree/main/examples/react-flash),
 which CI builds.
@@ -15,8 +15,7 @@ npm install @probe-web/client @probe-web/devices @probe-web/ui @lit/react
 
 [`createComponent`](https://lit.dev/docs/frameworks/react/) turns an element into a React
 component that sets object properties as *properties* and maps DOM events to `onSomething`
-props. It behaves the same on React 18 and 19, so this is the option that does not depend on
-which React you are on:
+props. It behaves the same on React 18 and 19:
 
 ```ts
 // elements.ts
@@ -131,8 +130,7 @@ import '@probe-web/ui/theme.css';
 ## Build settings
 
 `@probe-web/client` addresses its Worker and wasm with `new URL(..., import.meta.url)`,
-which does not survive dependency pre-bundling. That is the only thing a Vite React app has
-to account for:
+which does not survive dependency pre-bundling, so exclude it in your Vite configuration:
 
 ```ts
 // vite.config.ts

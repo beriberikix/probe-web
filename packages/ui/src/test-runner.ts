@@ -16,13 +16,10 @@ interface Row {
  * Needs a server that provides the `tests/*` endpoints and a
  * {@link ProbeTestRunner.bootInfo} from flashing the test firmware.
  *
- * Takes a `session` rather than a `debugger`, because the tests endpoints belong to the
- * session — running a suite is not a debug activity, and the panel is useful without one.
+ * Takes a `session`, not a `debugger`.
  *
- * Each test is run on its own, resetting the target in between. That is how
- * `embedded-test` works and it is the reason a failure is attributable to one test rather
- * than to whatever ran before it; the cost is a reset per test, which is why the run is
- * sequential and shows progress as it goes.
+ * Tests run one at a time. The target is reset before each, so a failure belongs to that
+ * test.
  *
  * @fires tests-finished - {@link ProbeTestRunner.runAll} finished, including when it
  *   stopped early on an error. `detail` is {@link ProbeTestRunner.summary}:

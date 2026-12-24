@@ -95,10 +95,10 @@ let prefetched = false;
  * whole download — about 2.8 MB compressed — lands inside the wait after the user has
  * clicked connect. Calling this earlier moves it out of that wait.
  *
- * It is a hint, not a load: the browser fetches at the lowest priority into its HTTP cache
- * and nothing is instantiated or held in memory, so a visitor who never connects a probe
- * pays only for the bytes. Compiling costs about 30 ms either way, which is why this warms
- * the download rather than keeping a worker alive.
+ * The browser fetches at the lowest priority into its HTTP cache and nothing is
+ * instantiated or held in memory, so a visitor who never connects a probe pays only for the
+ * bytes. Compiling costs about 30 ms either way, which is why this warms the download
+ * rather than keeping a worker alive.
  *
  * Call it when a probe is likely to be used — the origin has already been granted one, say,
  * or the pointer is over the connect button — not on page load, which would spend a
@@ -109,10 +109,10 @@ let prefetched = false;
  * @example
  * ```ts
  * import { prefetchWasm } from '@probe-web/client';
- * import { grantedProbes } from '@probe-web/devices';
+ * import { grantedDevices } from '@probe-web/devices';
  *
  * // This visitor has connected a probe here before, so they will probably do it again.
- * if ((await grantedProbes()).length) prefetchWasm();
+ * if ((await grantedDevices()).length) prefetchWasm();
  * ```
  */
 export function prefetchWasm(): void {
@@ -823,9 +823,8 @@ export class Core {
   /**
    * Registers plus the memory in `ranges`, as structured data.
    *
-   * Ranges are `[start, end)` pairs. Reading is not free — the memory comes back over the
-   * probe — so ask for the regions you care about, typically the stack and any RAM a
-   * postmortem needs.
+   * Ranges are `[start, end)` pairs. The memory is read over the probe, so request only the
+   * regions you need, typically the stack and any RAM a postmortem needs.
    */
   dumpCore(ranges: [number | bigint, number | bigint][]): Promise<Wire.WireCoreDump> {
     return this.raw.dumpCore(ranges.map(([a, b]) => [BigInt(a), BigInt(b)])) as Promise<Wire.WireCoreDump>;
@@ -835,7 +834,7 @@ export class Core {
    * The same snapshot as a coredump *file*, in the encoding native `probe-rs` reads.
    *
    * Pair it with `downloadBytes` from `@probe-web/artifacts` to save it, then open it with
-   * the usual tools — a dump taken in a browser is not a dead end.
+   * native `probe-rs`.
    */
   dumpCoreFile(ranges: [number | bigint, number | bigint][]): Promise<Uint8Array> {
     return this.raw.dumpCoreFile(ranges.map(([a, b]) => [BigInt(a), BigInt(b)]));

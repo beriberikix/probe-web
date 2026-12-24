@@ -167,8 +167,7 @@ export async function flmToYaml(
 
 /**
  * A CMSIS `.FLM` as just the flash algorithm, to splice into a chip description that
- * already exists — the answer to "probe-rs knows my chip but not my board's external
- * flash".
+ * already exists. Use it when probe-rs knows your chip but not your board's external flash.
  */
 export async function flmToAlgorithm(
   bytes: Uint8Array,
